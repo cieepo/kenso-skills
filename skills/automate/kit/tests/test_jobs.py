@@ -118,3 +118,32 @@ def test_run_lock_blocks_second_run(tmp_path):
                 pass
     with run_lock(tmp_path):  # released
         pass
+
+
+def test_one_run_tries_a_failing_job_at_most_twice(tmp_path):
+    write_csv(tmp_path / "jobs.csv", [("G1", "x")])
+    calls = []
+    q = JobQueue("jobs.csv", root=tmp_path, max_attempts=5)
+    q.run(lambda j: calls.append(1) or (_ for _ in ()).throw(RuntimeError("down")))
+    assert len(calls) == 2  # first try + one retry after the batch
+    assert [j.id for j in JobQueue("jobs.csv", root=tmp_path, max_attempts=5).pending()] == ["G1"]
+
+
+def test_stop_run_keeps_job_pending_quietly(tmp_path):
+    from kenso_kit import StopRun
+    write_csv(tmp_path / "jobs.csv", [("H1", "x"), ("H2", "y")])
+
+    def process(job):
+        raise StopRun("site quota reached")
+
+    rep = JobQueue("jobs.csv", root=tmp_path).run(process)
+    assert rep.exit_code == 0 and rep.stopped_reason == "site quota reached" and not rep.human_needed
+    assert [j.id for j in JobQueue("jobs.csv", root=tmp_path).pending()] == ["H1", "H2"]
+
+
+def test_subtitles_are_sidecars(tmp_path):
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    (inbox / "v.mp4").write_bytes(b"x")
+    (inbox / "v.srt").write_text("1\n", encoding="utf-8")
+    assert [j.id for j in JobQueue("inbox", root=tmp_path).jobs()] == ["v"]

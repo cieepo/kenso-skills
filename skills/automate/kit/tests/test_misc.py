@@ -40,3 +40,20 @@ def test_media_image_checks(tmp_path):
     assert media.check_image(out, size=(1080, 1920), ratio=(9, 16)) == []
     assert media.check_image(tmp_path / "a.jpg", ratio=(9, 16))
     assert media.output_name("P1", 1, lang="en", size=(1080, 1920)) == "P1_en_01_1080x1920.png"
+
+
+def test_blank_image(tmp_path):
+    from PIL import Image, ImageDraw
+    Image.new("RGB", (100, 100), "white").save(tmp_path / "w.png")
+    im = Image.new("RGB", (100, 100), "white")
+    ImageDraw.Draw(im).rectangle((10, 10, 60, 60), fill="black")
+    im.save(tmp_path / "x.png")
+    assert media.is_blank(tmp_path / "w.png") and not media.is_blank(tmp_path / "x.png")
+    assert media.check_image(tmp_path / "w.png", not_blank=True)
+
+
+def test_notify_without_channels_never_raises(monkeypatch):
+    from kenso_kit import notify
+    for k in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "DISCORD_WEBHOOK_URL", "NTFY_TOPIC"):
+        monkeypatch.delenv(k, raising=False)
+    assert notify.notify("price £9 ś 🚀") is False

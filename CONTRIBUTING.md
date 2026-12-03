@@ -27,6 +27,11 @@ description: <what it does + WHEN to use it, with the trigger phrases users actu
   -> write engine.py from this skill's template -> test (doctor, login, dry-run, once)
   -> hand over (README.md, AUTOMATION.md, offer `autopilot`).
 - Link references explicitly: "see `references/selectors.md`".
+- Paths: `<this skill folder>/scripts/x.py` for own files, `<skills>/<other-skill>/...` for
+  other kenso skills (never repo-relative paths - installs differ).
+- Scaffold with `python "<skills>/automate/scripts/new_engine.py" <name> --skill <this-skill>`
+  so the skill's `templates/` (engine.py, jobs.csv, helpers, `config*.yaml` snippet) are
+  copied in one step; `--add` for extra files, `--set key=value` for config values.
 - No marketing fluff, no emojis.
 
 ## Engines built by skills

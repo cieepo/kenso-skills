@@ -1,0 +1,69 @@
+# ---- data-harvester: paste below "engine-specific settings" in config.yaml ----
+# Also set these generic values:
+#   queue:    source: state/queue_now.csv     (generated from jobs.csv every run - edit jobs.csv, not this)
+#   limits:   per_run: 20       per_day: 200
+#   pace:     job_delay: [5, 15]              (pause between targets)
+#   schedule: active_hours: always
+# Add to requirements.txt: beautifulsoup4  (and openpyxl for xlsx, gspread for Google Sheets)
+
+harvest:
+  mode: http                    # http = fast, plain pages | browser = JavaScript sites, infinite scroll, your login
+  every: day                    # day | hour | week | run  - how often each jobs.csv row is scraped again
+  targets: jobs.csv
+  login_url: ""                 # browser mode + a site where YOU must be logged in (log in once with login.bat)
+  logged_in: []                 # selectors that prove you are logged in, e.g. ['a[href*="logout"]']
+
+politeness:
+  delay: [2, 5]                 # seconds between requests (never below 1)
+  max_pages: 10                 # per target per run
+  max_items: 500                # per target per run
+  max_requests_per_run: 300     # all targets together
+  respect_robots: true          # skip pages robots.txt disallows
+  user_agent: "Mozilla/5.0 (compatible; kenso-data-harvester/1.0)"
+
+alerts:
+  notify_on: [new, price_drop]  # new | price_drop | price_up | changed | gone
+  price_drop_pct: 5             # only drops of at least this many percent
+  price_up: false
+  gone: false                   # report items that disappeared (only when the crawl was complete)
+  on_first_run: false           # first run = baseline, no alerts
+
+output:
+  format: csv                   # csv | xlsx | both
+  snapshots: true               # also keep output/<target>_<date_time>.csv every run
+
+sheets:                         # optional: mirror <target>_latest into Google Sheets
+  enabled: false
+  spreadsheet: ""               # sheet URL or key; share it with the service account e-mail
+  # GOOGLE_SERVICE_ACCOUNT_JSON=C:\path\service-account.json   goes in .env
+
+specs:                          # how to read each kind of page - 2-3 fallbacks per field
+  books:
+    item: ["article.product_pod", "li.col-xs-6 article"]
+    fields:
+      title: ["h3 a@title", "h3 a"]
+      price: ["p.price_color", ".product_price .price_color"]
+      stock: ["p.instock.availability", ".availability"]
+      rating: ["p.star-rating@class"]
+      url:   ["h3 a@href"]
+    next_page: ["li.next a@href"]
+    key: url
+    price_field: price
+    label_field: title
+    watch: [stock]
+    detail:                     # open every item's own page for more fields (slower: 1 request per item)
+      url_field: url
+      max_items: 5
+      fields:
+        upc: ["table.table-striped tr:nth-of-type(1) td"]
+        in_stock: ["table.table-striped tr:nth-of-type(6) td", "p.instock.availability"]
+  quotes:
+    item: ["div.quote", "[itemtype*='CreativeWork']"]
+    fields:
+      text:   ["span.text", "[itemprop='text']"]
+      author: ["small.author", "[itemprop='author']"]
+      tags:   ["all: .tags a.tag", "all: meta.keywords@content"]
+    next_page: ["li.next a@href"]
+    key: [author, text]
+    label_field: author
+    max_pages: 3

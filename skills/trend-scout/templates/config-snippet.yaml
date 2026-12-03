@@ -1,0 +1,61 @@
+# ---- trend-scout: paste below "engine-specific settings" in config.yaml ----
+# Also set these generic values:
+#   queue:    source: state/queue_now.csv     (generated from jobs.csv each run - edit jobs.csv, not this)
+#   limits:   per_run: 20       per_day: 50
+#   pace:     job_delay: [10, 30]             (pause between sources)
+#   schedule: active_hours: always
+#   notify:   on: [human_needed, run_failed, picks]
+# Add to requirements.txt: beautifulsoup4 (+ openpyxl if an export is .xlsx)
+
+scout:
+  every: day                    # day | hour | week | run - how often each jobs.csv source is read again
+  sources: jobs.csv
+  max_rows_per_source: 100
+  max_data_age_hours: 24        # rows older than this are never ranked or handed on (stale prices)
+  login_url: ""                 # page login.bat opens, e.g. the Creative Center URL (TikTok for Business login)
+
+rank:
+  enabled: true
+  method: ai                    # ai = ONE batched cheap AI call | signal = sort by sales signal (free)
+  provider: auto                # auto | claude | openai | gemini | ollama  (see kenso_kit/ai.py)
+  model: ""                     # empty = the provider's cheap default (claude: haiku)
+  top_n: 10
+  max_candidates: 150           # rows sent to the AI (keeps the call small)
+  require_price: true           # products without a fresh price are never picked
+  criteria: >-
+    Pick products a faceless TikTok Shop affiliate account can sell in the next days:
+    clear visual hook, impulse price (5-60 USD), rising sales, not seasonal leftovers,
+    not restricted categories (health claims, weapons, adult).
+
+creative_center:                # TikTok Creative Center (public pages; some data needs a TikTok for Business login)
+  api_hints: [creative_radar_api, /api/]   # JSON responses the page loads - read directly, no HTML parsing
+  view_more_clicks: 2
+  keymap: {}                    # extra JSON key names, e.g. {sales_signal: [order_cnt]}
+  dom:                          # fallback when no JSON was captured (verify on first run)
+    item: ['[data-testid*="card" i]', 'div[class*="CardPc_container" i]', 'tr[class*="row" i]']
+    fields:
+      product: ['[class*="title" i]', '[class*="name" i]']
+      sales_signal: ['[class*="post" i]', '[class*="value" i]']
+      source_url: ['a@href']
+
+specs:                          # csv_download / table sources (one spec per site)
+  kalodata:                     # example - log in once with login.bat, then verify selectors
+    logged_in: ['img[alt*="avatar" i]', 'a[href*="/account"]']
+    steps:                      # optional clicks before exporting (country, date range, sort)
+      - click: ['text=/^\s*Last 7 days\s*$/i']
+    export: ['role=button[name=/export/i]', 'button:has-text("Export")']
+    file_ext: .xlsx
+    columns:
+      product: ["Product Name", "Product", "Title"]
+      price: ["Price", "Avg. Unit Price", "Average Price"]
+      sales_signal: ["Revenue", "Sales", "Items Sold"]
+      growth: ["Revenue Growth", "Growth Rate"]
+      top_video_links: ["Top Video", "Related Videos"]
+      category: ["Category"]
+  shopx:                        # example 'table' source: any best-seller list page
+    item: ["li.product", "div.product-card"]
+    fields:
+      product: ["h3", ".title"]
+      price: [".price", "[itemprop=price]@content"]
+      sales_signal: [".sold", ".reviews"]
+      source_url: ["a@href"]

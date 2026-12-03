@@ -17,6 +17,13 @@ from pathlib import Path
 TIMEOUT = 15
 
 
+def _say(text: str) -> None:
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        print(text.encode("ascii", "replace").decode("ascii"))
+
+
 def _requests():
     import requests
     return requests
@@ -40,7 +47,7 @@ def notify(text: str, image: str | Path | None = None, title: str | None = None)
     sent = False
     channels = configured()
     if not channels:
-        print(f"NOTIFY: {full}")
+        _say(f"NOTIFY: {full}")
         return False
     req = _requests()
     img = Path(image) if image and Path(image).exists() else None
@@ -56,7 +63,7 @@ def notify(text: str, image: str | Path | None = None, title: str | None = None)
                              data={"chat_id": chat, "text": full[:4000]}, timeout=TIMEOUT)
             sent |= r.ok
         except Exception as exc:
-            print(f"telegram notify failed: {exc}")
+            _say(f"telegram notify failed: {exc}")
     if "discord" in channels:
         try:
             url = os.environ["DISCORD_WEBHOOK_URL"]
@@ -67,7 +74,7 @@ def notify(text: str, image: str | Path | None = None, title: str | None = None)
                 r = req.post(url, json={"content": full[:1900]}, timeout=TIMEOUT)
             sent |= r.ok
         except Exception as exc:
-            print(f"discord notify failed: {exc}")
+            _say(f"discord notify failed: {exc}")
     if "ntfy" in channels:
         try:
             server = os.environ.get("NTFY_SERVER", "https://ntfy.sh").rstrip("/")
@@ -82,7 +89,7 @@ def notify(text: str, image: str | Path | None = None, title: str | None = None)
                 r = req.post(f"{server}/{topic}", data=text.encode("utf-8"), headers=headers, timeout=TIMEOUT)
             sent |= r.ok
         except Exception as exc:
-            print(f"ntfy notify failed: {exc}")
+            _say(f"ntfy notify failed: {exc}")
     return sent
 
 
@@ -134,7 +141,7 @@ def ask_approval(text: str, timeout_minutes: float = 30, image: str | Path | Non
             notify("No answer in time - skipped (not approved).")
             return False
         except Exception as exc:
-            print(f"approval via telegram failed: {exc}")
+            _say(f"approval via telegram failed: {exc}")
     if sys.stdin and sys.stdin.isatty():
         answer = input(f"{text}\nApprove? [y/N]: ").strip().lower()
         return answer in ("y", "yes", "t", "tak")

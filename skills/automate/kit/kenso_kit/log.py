@@ -10,7 +10,18 @@ from pathlib import Path
 _LOGGERS: dict[str, logging.Logger] = {}
 
 
+def utf8_console() -> None:
+    """Make print()/logging safe for any character (Polish letters, emoji, currency) on Windows."""
+    import sys
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def get_logger(name: str = "engine", log_dir: str | Path = "logs") -> logging.Logger:
+    utf8_console()
     if name in _LOGGERS:
         return _LOGGERS[name]
     log_dir = Path(log_dir)
@@ -34,7 +45,7 @@ def safe_name(text: str, limit: int = 60) -> str:
 
 
 def save_failure(job_id: str, error: BaseException | str, log_dir: str | Path = "logs",
-                 page=None) -> Path:
+                 page=None, screenshot_fn=None) -> Path:
     """Write logs/fail_<job>_<time>.txt (+ .png/.html when a Playwright page is given).
 
     fix-bot reads exactly these files. Returns the .txt path.
@@ -53,5 +64,10 @@ def save_failure(job_id: str, error: BaseException | str, log_dir: str | Path = 
             stem.with_suffix(".html").write_text(page.content(), encoding="utf-8")
         except Exception as exc:  # page may be dead
             text += f"\n(could not capture page: {exc})"
+    elif screenshot_fn is not None:  # e.g. desktop engines: lambda path: pyautogui.screenshot(path)
+        try:
+            screenshot_fn(str(stem.with_suffix(".png")))
+        except Exception as exc:
+            text += f"\n(could not take screenshot: {exc})"
     stem.with_suffix(".txt").write_text(text, encoding="utf-8")
     return stem.with_suffix(".txt")

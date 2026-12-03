@@ -1,0 +1,45 @@
+# Words that get posts limited, rejected (TikTok Shop / Meta ads policies) or look spammy.
+# One per line. "word" = removed and reported. "word => replacement" = replaced.
+# Matching is case-insensitive and whole-word. Add your niche's risky words.
+# Not legal advice - check each platform's current policy for your category.
+
+# medical / health claims (TikTok Shop and Meta reject these)
+cure => help with
+cures => helps with
+heals
+treats
+treatment
+prevents disease
+anti-aging => smoothing
+weight loss => wellness
+lose weight
+fat burner
+detox
+FDA approved
+clinically proven => tested
+
+# money / guarantee claims
+guaranteed
+guarantee
+risk-free => easy
+get rich
+passive income
+make money fast
+100% free => free
+
+# price / urgency claims you cannot back up
+best price => great price
+lowest price => good price
+cheapest => affordable
+only today
+last chance
+
+# off-platform / spam signals (TikTok Shop wants in-app checkout)
+link in bio => check the shop tab
+DM me
+dm for price
+whatsapp
+telegram
+follow for follow
+f4f
+like4like

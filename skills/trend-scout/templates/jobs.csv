@@ -1,0 +1,6 @@
+id,type,url,country,category,spec
+cc-products-us,creative_center,https://ads.tiktok.com/business/creativecenter/top-products/pc/en,US,,
+cc-hashtags-us,creative_center,https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en,US,hashtag,
+gtrends-us,google_trends,https://trends.google.com/trending?geo=US&hours=24,US,,
+amazon-home-us,amazon_bestsellers,https://www.amazon.com/Best-Sellers-Home-Kitchen/zgbs/home-garden,US,home & kitchen,
+#kalodata,csv_download,https://www.kalodata.com/product,US,,kalodata

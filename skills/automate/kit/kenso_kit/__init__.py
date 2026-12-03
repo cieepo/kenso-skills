@@ -26,6 +26,11 @@ class ConfigError(Exception):
     """Raised for invalid or missing configuration. Exit code 3."""
 
 
+class StopRun(Exception):
+    """Stop the batch quietly (e.g. daily quota of a website reached, minimum gap between
+    posts not passed yet). The current job stays pending, no "needs you" ping, exit code 0."""
+
+
 class SkipJob(Exception):
     """Raise inside process() to skip a job without counting it as a failure."""
 

@@ -1,0 +1,5 @@
+id,lang,style,slides,bg,price,old_price,cta
+P1042,en,bold,"3 desk gadgets *under $20* | you didn't know you needed 👀 || Sunset mood lamp | - 16 colours, touch control\n- USB-C, no batteries || Which one is your fave?","gradient:#1B1B3A,#0D0D1A",$14.99,$29.99,Links in the shop tab
+P1043,en,box,POV: you finally fixed your *messy desk* || Cable box | Hides 6 chargers. Looks clean.,"gradient:#FFD6E0,#C9F1FF",$11.90,,
+P1044,pl,editorial,5 zasad *idealnego* biurka | 1. Jedna droga kabli\n2. Światło z boku || Zasada 1 | Wszystkie kable do jednego rogu.,#F4EDE4,,,Obserwuj po więcej
+#P1045,en,clean,Backgrounds from the chatgpt-images engine | one per slide,../chatgpt-images/output/{id}_{lang}_*.png,,,

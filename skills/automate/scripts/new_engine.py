@@ -4,6 +4,14 @@
     python new_engine.py tiktok-poster --browser --queue inbox --desc "Posts videos from inbox/ to TikTok"
     python new_engine.py caption-batch --queue csv --req pillow
     python new_engine.py my-bot --dest "D:/bots" --force
+    python new_engine.py tiktok-main --browser --queue inbox --skill tiktok-poster         --set limits.per_day=3 --set schedule.active_hours="09:00-22:00"
+    python new_engine.py promo-slides --skill slide-maker --add slide-maker/scripts/slides.py
+
+--skill <name>  copies that skill's templates/ (engine.py, jobs.csv, helper files) into the
+                engine and appends its config snippet to config.yaml.
+--add <path>    extra file to copy into the engine folder (path relative to the skills folder
+                or absolute), repeatable.
+--set k.k=v     change a value in config.yaml (top-level or one level deep), repeatable.
 
 Creates  <dest>/<name>/  (default dest: ~/kenso-automations) with the standard layout,
 a private copy of kenso_kit, and registers the engine in ~/kenso-automations/HQ.md.
@@ -27,6 +35,8 @@ KIT = SKILL / "kit" / "kenso_kit"
 WORKSPACE = Path.home() / "kenso-automations"
 
 QUEUES = {"csv": "jobs.csv", "xlsx": "jobs.xlsx", "inbox": "inbox"}
+CONFIG_MARKER = "# ---- engine-specific settings below ----"
+SKIP_TEMPLATE_FILES = {"readme.md", "readme.txt"}
 KEEP = ("engine.py", "config.yaml", "jobs.csv", ".env", "README.md", "AUTOMATION.md", "START-HERE.txt")
 
 
@@ -35,6 +45,74 @@ def slug(name: str) -> str:
     if not s:
         sys.exit("engine name must contain letters or digits")
     return s
+
+
+NL = chr(10)
+
+
+def set_yaml_value(text: str, dotted: str, value: str) -> str:
+    """Set 'a: v' or 'a.b: v' in a simple 2-space YAML file, keeping comments. Adds the key if missing."""
+    parts = dotted.split(".")
+    lines = text.splitlines()
+    if ":" in value and not value.startswith(("'", '"', "[", "{")):
+        value = f'"{value}"'  # times like 09:00-22:00 must stay strings
+    if len(parts) == 1:
+        for i, line in enumerate(lines):
+            m = re.match(rf"^{re.escape(parts[0])}:(\s*)([^#]*?)(\s*#.*)?$", line)
+            if m:
+                lines[i] = f"{parts[0]}: {value}" + (f"  {m.group(3).strip()}" if m.group(3) else "")
+                return NL.join(lines) + NL
+        return text.rstrip(NL) + f"{NL}{parts[0]}: {value}{NL}"
+    if len(parts) != 2:
+        raise SystemExit(f"--set supports at most one level of nesting: {dotted}")
+    top, key = parts
+    for i, line in enumerate(lines):
+        if re.match(rf"^{re.escape(top)}:\s*(#.*)?$", line):
+            j = i + 1
+            while j < len(lines) and (lines[j].startswith(" ") or not lines[j].strip()):
+                m = re.match(rf"^(\s+){re.escape(key)}:(\s*)([^#]*?)(\s*#.*)?$", lines[j])
+                if m:
+                    comment = f"   {m.group(4).strip()}" if m.group(4) else ""
+                    lines[j] = f"{m.group(1)}{key}: {value}{comment}"
+                    return NL.join(lines) + NL
+                j += 1
+            lines.insert(i + 1, f"  {key}: {value}")
+            return NL.join(lines) + NL
+    return text.rstrip(NL) + f"{NL}{top}:{NL}  {key}: {value}{NL}"
+
+
+def apply_skill(skill: str, dest: Path, fresh: bool) -> list[str]:
+    """Copy <skills>/<skill>/templates/* into the engine; append config snippet. Returns notes."""
+    src = SKILL.parent / skill / "templates"
+    if not src.is_dir():
+        raise SystemExit(f"skill '{skill}' has no templates/ folder ({src})")
+    notes = []
+    for f in sorted(src.iterdir()):
+        if f.is_dir() or f.name.lower() in SKIP_TEMPLATE_FILES:
+            continue
+        if f.suffix in (".yaml", ".yml") and f.name.startswith("config"):
+            cfg = dest / "config.yaml"
+            text = cfg.read_text(encoding="utf-8")
+            snippet = f.read_text(encoding="utf-8").strip(NL)
+            if snippet in text:
+                continue
+            if CONFIG_MARKER not in text:
+                text = text.rstrip(NL) + NL * 2 + CONFIG_MARKER
+            text = text.rstrip(NL) + NL * 2 + snippet + NL
+            cfg.write_text(text, encoding="utf-8")
+            notes.append(f"config: appended {f.name}")
+            continue
+        name = f.name
+        if name.startswith("engine_") and name.endswith(".py") and not (src / "engine.py").exists():
+            name = "engine.py"  # e.g. browser-bot/templates/engine_browser.py
+        out = dest / name
+        if out.exists() and not fresh and name in KEEP:
+            notes.append(f"kept your {f.name}")
+            continue
+        shutil.copy2(f, out)
+        notes.append(f"copied {f.name}" + (f" -> {name}" if name != f.name else ""))
+    return notes
+
 
 
 def register_hq(name: str, path: Path, desc: str, workspace: Path = WORKSPACE) -> None:
@@ -63,6 +141,10 @@ def main() -> int:
     ap.add_argument("--req", default="", help="extra pip packages, comma separated")
     ap.add_argument("--force", action="store_true", help="refresh template files + kit in an existing engine")
     ap.add_argument("--no-hq", action="store_true", help="do not register in ~/kenso-automations/HQ.md")
+    ap.add_argument("--skill", default=None, help="copy this kenso skill's templates/ into the engine")
+    ap.add_argument("--add", action="append", default=[], help="extra file to copy in (repeatable)")
+    ap.add_argument("--set", action="append", default=[], dest="sets", metavar="KEY=VALUE",
+                    help="set a config.yaml value, e.g. limits.per_day=3 (repeatable)")
     args = ap.parse_args()
 
     name = slug(args.name)
@@ -70,6 +152,7 @@ def main() -> int:
     if dest.exists() and any(dest.iterdir()) and not args.force:
         sys.exit(f"{dest} already exists. Use --force to refresh template files and kit "
                  f"(your engine.py, config.yaml, jobs and docs are kept).")
+    fresh = not any(dest.iterdir()) if dest.exists() else True
     dest.mkdir(parents=True, exist_ok=True)
 
     queue = QUEUES[args.queue]
@@ -136,8 +219,37 @@ def main() -> int:
             print("note: openpyxl is not installed for this Python - create jobs.xlsx in Excel "
                   "with an 'id' column (setup.bat installs openpyxl for the engine itself)")
 
+    notes = []
+    if args.skill:
+        notes += apply_skill(args.skill, dest, fresh)
+    for extra in args.add:
+        path = Path(extra)
+        if not path.is_absolute():
+            path = SKILL.parent / extra if (SKILL.parent / extra).exists() else Path.cwd() / extra
+        if not path.exists():
+            raise SystemExit(f"--add file not found: {extra}")
+        shutil.copy2(path, dest / path.name)
+        notes.append(f"copied {path.name}")
+    if args.sets:
+        cfg = dest / "config.yaml"
+        text = cfg.read_text(encoding="utf-8")
+        for item in args.sets:
+            if "=" not in item:
+                raise SystemExit(f"--set needs KEY=VALUE, got {item}")
+            key, value = item.split("=", 1)
+            text = set_yaml_value(text, key.strip(), value.strip())
+            notes.append(f"set {key.strip()} = {value.strip()}")
+        cfg.write_text(text, encoding="utf-8")
+        import yaml as _yaml  # validate the result
+        try:
+            _yaml.safe_load(text)
+        except Exception as exc:  # noqa: BLE001
+            raise SystemExit(f"config.yaml became invalid after --set: {exc}")
+
     if not args.no_hq:
         register_hq(name, dest, args.desc)
+    for note in notes:
+        print(f"  {note}")
     print(dest)
     return 0
 

@@ -1,0 +1,24 @@
+# ---- video-factory (append to the engine's config.yaml) ----
+video:
+  preset: tiktok          # tiktok | reels | shorts (1080x1920) | square
+  lang: en
+  voice: en-US-AndrewNeural   # free edge-tts voice; list: python vf.py voices --lang pl
+  rate: "+0%"             # voice speed, e.g. "+8%" for snappier delivery
+  music: music/bed.mp3    # royalty-free track, looped + faded + ducked under the voice ("" = none)
+  music_volume: 0.18      # 0.1 quiet ... 0.3 loud
+  duck: true              # music dips while the voice talks
+  hook_secs: 2.0          # hook text (column "hook") shows this long
+  hook_style: bold        # slide-maker style for the hook
+  subtitles: true         # word-timed captions burned in
+  sub_style: tiktok       # tiktok | bold | box | clean
+  highlight: true         # current word in accent colour
+  transition: fade        # fade | mix (varied) | any ffmpeg xfade name
+  fade: 0.5               # crossfade seconds
+  kenburns: true          # slow zoom/pan on every image
+  per_image: 3.0          # seconds per image when there is no voice
+  min_secs: 6             # never shorter than this
+  loudness: -14           # LUFS target (platform standard)
+  whisper_model: small    # for voice_file subtitles: tiny | base | small | medium
+  fonts: fonts
+  keep_work: false        # true = keep work/<id>/ (voice, subs) after success
+  write_srt: false        # true = also save <video>.srt next to the video (posters treat it as a sidecar)

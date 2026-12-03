@@ -1,0 +1,31 @@
+# ---- youtube-poster: paste below "engine-specific settings" in config.yaml ----
+# Also set these generic values (safe defaults for ONE channel):
+#   queue:    source: inbox
+#   limits:   per_run: 2        per_day: 5          (unverified channels: max ~15/day by YouTube)
+#   schedule: active_hours: "08:00-23:00"
+#   require_approval: false                         (true = Telegram YES/NO with a screenshot first)
+
+youtube:
+  studio_url: "https://studio.youtube.com"
+  channel_id: ""                # UC... id of the channel (Studio URL); empty = the profile's default channel
+  upload_path: /                # used only when channel_id is empty
+  channel_name: ""              # shown in output/posted.csv
+  watch_url: "https://www.youtube.com"   # used by check_posts.py
+  visibility: public            # public | unlisted | private  (a job's .json can override)
+  made_for_kids: false          # YouTube requires an answer for every video
+  altered_content: false        # true = "altered or synthetic content" disclosure (realistic AI video)
+  add_shorts_tag: false         # true = add #Shorts to the description
+  default_tags: []              # e.g. ["room decor", "gadgets"]
+  description_append: ""        # added to every description (links, disclaimer)
+  schedule:
+    min_minutes_ahead: 20
+    date_format: "%b %d, %Y"    # how Studio shows dates in YOUR account language ("Dec 5, 2026")
+    time_format: "%I:%M %p"     # "6:30 PM"; 24h accounts: "%H:%M"
+  min_gap_minutes: 60
+  start_jitter_minutes: [0, 20]
+  upload_timeout_minutes: 30
+  max_data_age_hours: 48
+  approval_timeout_minutes: 30
+
+post_check:                     # used by check_posts.py
+  after_minutes: 30

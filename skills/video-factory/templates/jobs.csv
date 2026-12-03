@@ -1,0 +1,4 @@
+id,lang,images,script,hook,voice,music
+P1042,en,images/P1042/*.png,"Three desk gadgets under twenty dollars. First, a sunset mood lamp with sixteen colours. Second, a cable box that hides every charger. Which one would you get?",3 desk gadgets *under $20*,,
+P1043,pl,images/P1043/*.png,"Trzy gadżety na biurko poniżej osiemdziesięciu złotych. Który wybierasz?",Gadżety *do 80 zł*,pl-PL-ZofiaNeural,
+#P1044,en,../slide-maker-engine/output/{id}/*.png,,,,music/bed.mp3

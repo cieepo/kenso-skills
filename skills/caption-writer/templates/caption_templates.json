@@ -1,0 +1,63 @@
+{
+  "_help": "Spintax {a|b|c} picks one option (stable per id). {field} is replaced by the csv column. Keys: caption (all platforms), caption_tiktok / caption_instagram (override), title + description (youtube), cta, hashtags. Add a language by copying the en block.",
+  "en": {
+    "caption": [
+      "{This|The} {product} {is lowkey|is honestly|might be} {the best|my favourite|the most useful} {find|buy|upgrade} {this month|this year|so far}. {benefit}",
+      "{POV|Me}: you finally found {a|the} {product} that {actually works|is worth it|does what it says}. {benefit}",
+      "{Stop scrolling|Wait}, {you need to see|look at} this {product}. {benefit}",
+      "{I didn't expect much|I was sceptical} {from|of} this {product}, {but|and then} {wow|okay|it surprised me}. {benefit}"
+    ],
+    "caption_instagram": [
+      "{Saving this for later?|Would you try this?} {The|This} {product} {is a small upgrade that makes a big difference|changed my routine|is the one I keep recommending}. {benefit}"
+    ],
+    "title": [
+      "{This|The} {product} {is worth it|surprised me|is a game changer} #shorts",
+      "{product}: {honest review|worth it?|before you buy} #shorts"
+    ],
+    "description": [
+      "{product} - {benefit}\n{Would you get it?|Tell me what you think in the comments.}"
+    ],
+    "cta": [
+      "{Which one would you get?|Would you try it?|Tell me in the comments}",
+      "{Save this for later|Save it so you don't lose it}",
+      "{Follow for more finds|Follow for part 2}",
+      "{Tap the product to see it|Check it in the shop tab}"
+    ],
+    "hashtags": ["#tiktokmademebuyit", "#founditonamazon", "#musthaves", "#giftideas", "#homefinds", "#gadgets", "#review"]
+  },
+  "pl": {
+    "caption": [
+      "{Ten|Ten mały} {product} to {serio|chyba} {najlepszy|najbardziej przydatny} {zakup|gadżet} {tego miesiąca|w tym roku}. {benefit}",
+      "{POV|Ja}: w końcu {znalazłeś|masz} {product}, który {naprawdę działa|jest wart swojej ceny}. {benefit}",
+      "{Nie przewijaj|Czekaj}, {musisz to zobaczyć|zobacz to}: {product}. {benefit}"
+    ],
+    "title": ["{product} - {czy warto?|szczera opinia|zaskoczył mnie} #shorts"],
+    "description": ["{product} - {benefit}\n{Kupiłbyś?|Napisz w komentarzu, co myślisz.}"],
+    "cta": [
+      "{Który wybierasz?|Kupiłbyś?|Daj znać w komentarzu}",
+      "{Zapisz na później|Zapisz, żeby nie zgubić}",
+      "{Obserwuj po więcej|Obserwuj po część 2}"
+    ],
+    "hashtags": ["#musthave", "#gadzety", "#pomyslnaprezent", "#tiktokmademebuyit", "#recenzja", "#dom"]
+  },
+  "de": {
+    "caption": [
+      "{Dieses|Das} {product} ist {ehrlich|wirklich} {mein bester Kauf|der beste Fund} {diesen Monat|dieses Jahr}. {benefit}",
+      "{POV|Ich}: du hast endlich {ein|das} {product} gefunden, das {wirklich funktioniert|sich lohnt}. {benefit}"
+    ],
+    "title": ["{product} - {lohnt es sich?|ehrliche Meinung} #shorts"],
+    "description": ["{product} - {benefit}\n{Würdest du es kaufen?|Schreib es in die Kommentare.}"],
+    "cta": ["{Welches nimmst du?|Würdest du es testen?}", "{Speicher dir das|Folge für mehr}"],
+    "hashtags": ["#tiktokmademebuyit", "#gadgets", "#geschenkidee", "#musthave", "#review"]
+  },
+  "es": {
+    "caption": [
+      "{Este|El} {product} es {sinceramente|literalmente} {mi mejor compra|lo más útil} {del mes|del año}. {benefit}",
+      "{POV|Yo}: por fin encontraste {un|el} {product} que {sí funciona|vale la pena}. {benefit}"
+    ],
+    "title": ["{product}: {¿vale la pena?|opinión sincera} #shorts"],
+    "description": ["{product} - {benefit}\n{¿Lo comprarías?|Cuéntame en los comentarios.}"],
+    "cta": ["{¿Cuál elegirías?|¿Lo probarías?}", "{Guárdalo para después|Sígueme para más}"],
+    "hashtags": ["#tiktokmademebuyit", "#gadgets", "#ideasderegalo", "#musthave", "#review"]
+  }
+}

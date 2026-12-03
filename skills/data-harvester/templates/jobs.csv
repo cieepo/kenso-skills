@@ -1,0 +1,3 @@
+id,url,spec
+books,https://books.toscrape.com/catalogue/category/books/travel_2/index.html,books
+quotes,https://quotes.toscrape.com/,quotes

@@ -1,0 +1,42 @@
+# ---- tiktok-poster: paste below "engine-specific settings" in config.yaml ----
+# Also set these generic values (safe defaults for ONE TikTok account):
+#   queue:    source: inbox
+#   limits:   per_run: 1        per_day: 3          (raise slowly: 3 -> 5 after a few clean weeks)
+#   schedule: active_hours: "09:00-22:00"           (give every account a different window)
+#   pace:     job_delay: [900, 1800]                (only matters when per_run > 1)
+#   browser:  profile: state/browser-profile        (one engine folder + one profile per account)
+#   require_approval: false                         (true = Telegram YES/NO with a screenshot first)
+
+tiktok:
+  upload_url: "https://www.tiktok.com/tiktokstudio/upload?from=creator_center"
+  username: ""                  # your TikTok @name without the @ (used to find the new post's link)
+  posts_url: "https://www.tiktok.com/tiktokstudio/content"   # page that lists your posts, newest first
+  default_mode: post            # post | draft | schedule   (a job's .json can override with "mode")
+  visibility: everyone          # everyone | friends | only_me
+  ai_generated_label: false     # true = switch on "AI-generated content" for every post
+  caption:
+    hashtags_mode: plain        # plain = type #tag and close the suggestion list | pick = choose the exact suggestion
+    mentions_mode: pick         # pick = choose the exact @user from the list | plain = leave as text
+    close_key: Escape           # how to close a suggestion list: Escape | Space
+    popup_wait_s: 2.5           # how long to wait for the suggestion list after #tag / @user
+    max_length: 4000
+    append: ""                  # added to every caption, e.g. "#tiktokshop"
+  product:
+    required: true              # true = the job fails if the product link cannot be added
+    tab: ""                     # "" | showcase | marketplace  (which tab of "Add product links" to search)
+    title_max: 30
+  schedule:
+    min_minutes_ahead: 20       # TikTok needs at least ~15 minutes
+    max_days_ahead: 10
+    date_format: "%Y-%m-%d"     # only used when the date box accepts typing
+  min_gap_minutes: 120          # never two posts on this account closer than this
+  start_jitter_minutes: [0, 20] # scheduled runs wait a random 0-20 min first (accounts never post in sync)
+  upload_timeout_minutes: 15
+  capture_link: true            # after posting, read the new post's URL from posts_url
+  capture_wait_s: 120
+  max_data_age_hours: 48        # jobs with "fetched_at" older than this are skipped (stale prices)
+  approval_timeout_minutes: 30
+
+post_check:                     # used by check_posts.py
+  after_minutes: 30             # check posts at least this old
+  require_product: true         # a post that should have a product link but has none = problem

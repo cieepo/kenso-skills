@@ -1,0 +1,20 @@
+# ---- ai-video-bot (append to the engine's config.yaml) ----
+# Recommended for this engine:  limits.per_run: 5  limits.per_day: 10  pace.job_delay: [60, 180]
+video_site:
+  site: sora                  # sora | flow | gemini | kling | runway | hailuo | your own (see selectors)
+  aspect: "9:16"              # set on the site before each video ("" = leave the site default)
+  duration: ""                # e.g. 5 / 8 / 10 - only values the site offers
+  model: ""                   # e.g. "Veo 3 - Fast" on Flow; "" = site default
+  lang: en                    # language code in file names
+  variants: 1                 # videos per row
+  typing: paste               # paste | human
+  min_credits: 0              # stop before generating when the visible credit count is lower
+  generation_timeout_min: 20  # video generation takes 1-15 min; give up after this
+  poll_s: 5                   # how often to look for the result
+  reload_every_min: 0         # some sites only show results after a reload (e.g. 3)
+  limit_pause_hours: 6        # pause after "out of credits / limit" messages
+  min_secs: 2                 # QA: shorter = failed
+  strict_options: true        # fail the job if an option (aspect...) cannot be set
+  selectors: {}               # override any adapter key without editing code, e.g.
+  #  submit: ['button:has-text("Generate")']
+  #  options: {aspect: {open: ['button[aria-label="Aspect ratio"]'], pick: 'role=option[name="{value}"]'}}

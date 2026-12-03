@@ -37,3 +37,20 @@ def test_flow(tmp_path):
         b.goto  # noqa
         b.page.set_content(CAPTCHA)
         assert b.blocker_reason() is not None
+
+
+def test_hidden_first_match_and_iframe(tmp_path):
+    html = """<html><body>
+    <button class="go" style="display:none">Go</button><button class="go" id="vis">Go</button>
+    <iframe srcdoc="<button id='inner' onclick=&quot;this.innerText='clicked'&quot;>in</button>"></iframe>
+    <button id="later" disabled>Later</button>
+    <script>setTimeout(()=>document.getElementById('later').disabled=false, 400)</script>
+    </body></html>"""
+    (tmp_path / "h.html").write_text(html, encoding="utf-8")
+    pace = Pace(action_delay=(0, 0))
+    with Browser(tmp_path / "profile", channel=None, headless=True, logs=tmp_path / "logs", pace=pace) as b:
+        b.goto((tmp_path / "h.html").as_uri())
+        assert b.find("button.go").get_attribute("id") == "vis"
+        b.click("iframe >>> #inner")
+        assert b.find("iframe >>> #inner").inner_text() == "clicked"
+        b.wait_enabled("#later", timeout=5000)

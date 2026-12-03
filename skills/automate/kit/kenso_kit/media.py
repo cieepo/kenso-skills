@@ -28,10 +28,11 @@ def require_ffmpeg() -> None:
                          "Mac: brew install ffmpeg  |  Linux: sudo apt install ffmpeg  (then reopen the window)")
 
 
-def ffmpeg(*args: str, quiet: bool = True) -> None:
+def ffmpeg(*args: str, quiet: bool = True, cwd: str | Path | None = None) -> None:
     require_ffmpeg()
     cmd = ["ffmpeg", "-y", *(["-hide_banner", "-loglevel", "error"] if quiet else []), *map(str, args)]
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                         cwd=str(cwd) if cwd else None)
     if res.returncode != 0:
         raise MediaError(f"ffmpeg failed: {res.stderr.strip()[-800:]}")
 
@@ -52,7 +53,16 @@ def probe(path: str | Path) -> dict:
         "has_audio": audio is not None,
         "size_mb": round(int(data.get("format", {}).get("size", 0) or 0) / 1_048_576, 2),
         "codec": video.get("codec_name"),
+        "fps": _fps(video.get("avg_frame_rate") or video.get("r_frame_rate")),
     }
+
+
+def _fps(rate: str | None) -> float:
+    try:
+        num, den = (rate or "0/1").split("/")
+        return round(float(num) / float(den), 3) if float(den) else 0.0
+    except (ValueError, ZeroDivisionError):
+        return 0.0
 
 
 def image_size(path: str | Path) -> tuple[int, int]:
@@ -66,7 +76,8 @@ def aspect_ok(w: int, h: int, ratio: tuple[int, int] = (9, 16), tol: float = 0.0
 
 
 def check_image(path: str | Path, *, size: tuple[int, int] | None = None, ratio: tuple[int, int] | None = None,
-                min_size: tuple[int, int] | None = None, max_mb: float | None = None) -> list[str]:
+                min_size: tuple[int, int] | None = None, max_mb: float | None = None,
+                not_blank: bool = False) -> list[str]:
     """Return a list of human-readable problems ([] = OK)."""
     p = Path(path)
     if not p.exists():
@@ -84,7 +95,17 @@ def check_image(path: str | Path, *, size: tuple[int, int] | None = None, ratio:
         problems.append(f"too small {w}x{h}, need at least {min_size[0]}x{min_size[1]}")
     if max_mb and p.stat().st_size / 1_048_576 > max_mb:
         problems.append(f"file larger than {max_mb} MB")
+    if not_blank and is_blank(p):
+        problems.append("image is blank / a single flat color")
     return problems
+
+
+def is_blank(path: str | Path, tolerance: float = 4.0) -> bool:
+    """True when the image is (almost) one flat color - a failed render or empty download."""
+    from PIL import Image, ImageStat
+    with Image.open(path) as im:
+        small = im.convert("RGB").resize((64, 64))
+        return max(ImageStat.Stat(small).stddev) < tolerance
 
 
 def fit_cover(src: str | Path, dst: str | Path, width: int, height: int, quality: int = 95) -> Path:

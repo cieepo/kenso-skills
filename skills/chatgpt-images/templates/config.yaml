@@ -1,0 +1,22 @@
+# ---- chatgpt-images (append to the engine's config.yaml) ----
+# Recommended for this engine:  limits.per_run: 15  limits.per_day: 40  pace.job_delay: [30, 90]
+chatgpt:
+  url: https://chatgpt.com/      # login page + where new chats start
+  chat_url: ""                   # optional: a ChatGPT Project URL so every image lands in that project
+  size: "9:16"                   # default size: 1080x1920 | 9:16 | 4:5 | 1:1 | 16:9 (row "size" overrides)
+  lang: en                       # default language code in file names
+  variants: 1                    # images per row (row "variants" overrides)
+  prefix: ""                     # text put before every prompt, e.g. your house style sentence
+  no_text: true                  # add "No text, letters, logos" unless the prompt asks for text
+  add_format_hint: true          # add "Make it a tall vertical 9:16 portrait format image."
+  typing: paste                  # paste (like a person pasting a prompt) | human (types every key)
+  download: button               # button (full-res file) | src (save the image source directly)
+  generation_timeout_s: 420      # images take 1-3+ minutes; give up after this
+  stable_s: 3                    # image must stay unchanged this long = finished
+  max_fixes: 2                   # narrow "same picture, change only..." fixes before failing the job
+  min_raw: [900, 900]            # smallest acceptable download (px)
+  min_detail: 6                  # below = blank/failed image -> regenerate
+  limit_cooldown_hours: 3        # when the limit message has no time, wait this long
+  variant_prompt: "One more version of this image with a different composition. Same style, same product, same format."
+# If ChatGPT adds a check page, add its selector to browser.extra_blockers in the main
+# section above, e.g. ['text="Verify you are human"'].

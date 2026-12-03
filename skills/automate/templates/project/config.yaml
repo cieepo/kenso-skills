@@ -26,6 +26,7 @@ browser:
   channel: chrome                  # chrome = your installed Google Chrome; "" = built-in Chromium
   headless: false                  # true = invisible window (only after everything works)
   viewport: [1400, 900]
+  extra_blockers: []               # extra "needs a human" selectors for this site
 
 human:
   wait_minutes: 20         # how long to wait for you when a login / verification shows up

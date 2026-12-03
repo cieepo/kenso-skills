@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 from kenso_kit import EXIT_CONFIG, EXIT_HUMAN, EXIT_OK, ConfigError, HumanNeeded  # noqa: E402
 from kenso_kit.config import load_config  # noqa: E402
 from kenso_kit.jobs import JobQueue, run_lock  # noqa: E402
-from kenso_kit.log import get_logger, save_failure  # noqa: E402
+from kenso_kit.log import get_logger, save_failure, utf8_console  # noqa: E402
 from kenso_kit.notify import configured as notify_channels, notify  # noqa: E402
 from kenso_kit.pace import Pace  # noqa: E402
 
@@ -57,6 +57,10 @@ def open_browser(ctx):
 def cmd_run(cfg, args) -> int:
     ctx = build_ctx(cfg, args)
     ctx.out.mkdir(exist_ok=True)
+    if hasattr(engine, "prepare"):
+        # runs every time, even with an empty queue: rebuild the queue, refresh data,
+        # or do check-only work (e.g. post checks) before jobs are read
+        engine.prepare(ctx)
     queue = make_queue(cfg, ctx.dry_run)
     if not queue.pending() and not args.only:
         ctx.log.info("nothing to do - add jobs to the queue first")
@@ -170,6 +174,7 @@ def cmd_doctor(cfg, args) -> int:
 
 
 def main() -> int:
+    utf8_console()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
     run = sub.add_parser("run", help="process the queue")

@@ -1,0 +1,25 @@
+# ---- instagram-poster: paste below "engine-specific settings" in config.yaml ----
+# Also set these generic values (safe defaults for ONE Instagram account):
+#   queue:    source: inbox
+#   limits:   per_run: 1        per_day: 3          (new accounts: 1)
+#   schedule: active_hours: "10:00-22:00"           (a different window per account)
+#   require_approval: false                         (true = Telegram YES/NO with a screenshot first)
+
+instagram:
+  base_url: "https://www.instagram.com"
+  home_path: /                  # page where the "New post" (+) button is
+  username: ""                  # your @name without the @ (used to find the new post's link)
+  aspect: ""                    # "" = Instagram's default | original | 1:1 | 4:5 | 16:9
+  caption:
+    close_key: Space            # Space (safe) | Escape - Escape can open "Discard post?" (the engine cancels it)
+    append: ""                  # added to every caption
+  min_gap_minutes: 120          # never two posts on this account closer than this
+  start_jitter_minutes: [0, 20] # scheduled runs wait a random 0-20 min first
+  share_timeout_minutes: 10     # big Reels take a while to "share"
+  capture_link: true            # after sharing, read the new post's URL from your profile
+  capture_wait_s: 90
+  max_data_age_hours: 48        # jobs with "fetched_at" older than this are skipped
+  approval_timeout_minutes: 30
+
+post_check:                     # used by check_posts.py
+  after_minutes: 30

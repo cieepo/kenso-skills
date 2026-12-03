@@ -1,0 +1,14 @@
+# ---- caption-writer (append to the engine's config.yaml) ----
+# Also set for this engine:  pace.job_delay: [0, 0]   schedule.active_hours: always
+captions:
+  platforms: [tiktok, instagram, youtube]   # tiktok | instagram | youtube | facebook | x
+  mode: template          # template = free, no AI | ai = one AI call per 40 rows (falls back to template)
+  langs: ""               # "" = each row's lang column (default en) | e.g. [en, pl] = every row in both
+  tone: "casual, honest, not salesy"
+  niche: "home gadgets"
+  cta: auto               # auto = add a CTA from caption_templates.json | off
+  chunk: 40               # rows per AI call
+  sidecar_dir: ""         # e.g. ../tiktok-poster/inbox  -> writes <id>.txt next to <id>.mp4
+  sidecar_platform: tiktok
+  sidecar_all: false      # true = write sidecars even when the media file is not there yet
+  overwrite: false        # true = replace existing sidecar texts

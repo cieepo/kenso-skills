@@ -1,0 +1,4 @@
+id,prompt,refs,size,lang,variants,group,chat,fix
+P1042-1,"Photo-realistic product shot of the sunset mood lamp from the reference photo on a light oak desk next to a small plant, warm evening light, soft shadows, shallow depth of field, empty upper third of the frame for a headline",refs/P1042.jpg,9:16,en,1,P1042,,
+P1042-2,"Same lamp and same desk as before, now glowing purple in a dark bedroom, cosy mood, phone-camera realism, empty upper third",refs/P1042.jpg,9:16,en,1,P1042,,
+P2001,"Minimal flat-lay of a white cable box with three phone chargers beside it on a light grey linen background, top-down, soft daylight, lots of empty space at the top",,4:5,en,2,,,

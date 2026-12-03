@@ -21,9 +21,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from . import EXIT_FAILED, EXIT_HUMAN, EXIT_OK, HumanNeeded, SkipJob
+from . import EXIT_FAILED, EXIT_HUMAN, EXIT_OK, HumanNeeded, SkipJob, StopRun
 
-MEDIA_SIDECARS = {".txt", ".json"}
+MEDIA_SIDECARS = {".txt", ".json", ".srt", ".ass", ".vtt"}
 IGNORED_NAMES = {"desktop.ini", "thumbs.db", ".ds_store"}
 
 
@@ -338,6 +338,7 @@ class JobQueue:
             return report
         log(f"{len(todo)} job(s) pending")
         retry_list: list[Job] = []
+        retrying = False
 
         def attempt(job: Job) -> bool:
             job.attempts += 1
@@ -349,6 +350,11 @@ class JobQueue:
                 report.skipped.append(job.id)
                 log(f"[{job.id}] skipped: {exc}")
                 return True
+            except StopRun as exc:
+                job.attempts -= 1  # not the job's fault
+                self.mark_pending(job)
+                report.stopped_reason = str(exc) or "stopped by the engine"
+                return False
             except HumanNeeded as exc:
                 job.attempts -= 1  # not the job's fault
                 self.mark_pending(job)
@@ -371,8 +377,8 @@ class JobQueue:
                         on_fail(job, exc)
                     except Exception:
                         pass
-                if job.attempts < self.max_attempts:
-                    retry_list.append(job)
+                if not retrying and job.attempts < self.max_attempts:
+                    retry_list.append(job)  # one more try after the batch; later runs retry again
                 return True
             self.mark_done(job, result if isinstance(result, dict) else None)
             if job.id in report.failed:
@@ -398,9 +404,11 @@ class JobQueue:
             if pace is not None and i < len(todo) - 1:
                 pace.between_jobs()
 
-        if retry_after_batch and retry_list and not report.human_needed:
+        if retry_after_batch and retry_list and not report.human_needed and not (
+                report.stopped_reason and not report.stopped_reason.startswith("per-run limit")):
+            retrying = True
             log(f"retrying {len(retry_list)} failed job(s) after the batch")
-            for job in retry_list:
+            for job in list(retry_list):
                 if per_day is not None and self.done_today() >= per_day:
                     break
                 if pace is not None:

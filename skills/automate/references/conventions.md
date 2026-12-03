@@ -5,6 +5,12 @@ engine means the user learns it once, `autopilot` can schedule any engine,
 `fix-bot` can repair any engine, and `hq` can track any engine. Do not invent
 new layouts.
 
+**Paths in skills.** `<this skill folder>` = the base directory shown when a skill loads.
+`<skills>` = its parent folder (all kenso skills are siblings there, whether installed as
+the `kenso` plugin or copied into `~/.claude/skills`). Example:
+`python "<skills>/automate/scripts/new_engine.py" ...`. On Windows use `py -3` if `python`
+is not found.
+
 ## 1. The engine principle
 
 - **Claude builds, scripts run.** Claude spends tokens once to build and test an
@@ -63,7 +69,7 @@ Rules:
 
 ## 4. Double-click scripts (Windows first, mac/Linux twins)
 
-Copy from `skills/automate/templates/project/`. They:
+Copy from `<skills>/automate/templates/project/`. They:
 - `cd` to their own folder, so they work from anywhere and from Task Scheduler.
 - Call `setup.bat` automatically if `.venv` is missing.
 - `run.bat` with **no arguments** (double-click) runs and then `pause`s so the

@@ -1,0 +1,13 @@
+# ---- slide-maker (append to the engine's config.yaml) ----
+slides:
+  style: bold          # bold | box | clean | editorial   (see references/design.md)
+  size: tiktok         # tiktok | reels | shorts | story (1080x1920) | ig (1080x1350) | ig_square
+  lang: en             # default language code used in file names
+  bg: "gradient:#1B1B3A,#0D0D1A"   # default background: image, folder, glob with {id}/{lang}, #hex, gradient
+  price_slide: 2       # which slide gets the price badge from the price column
+  cta: ""              # default call to action on the last slide, e.g. "Link in the shop tab"
+  counter: false       # small 1/5 page counter in the corner
+  format: png          # png | jpg
+  fonts: fonts         # folder with .ttf/.otf files (python slides.py fonts --dest fonts)
+  strict: true         # fail the job when text would sit under the app buttons / caption
+  safe_zone: {}        # override the preset, e.g. {bottom: 0.35, right: 0.16}

@@ -3,7 +3,9 @@
 - Its own persistent Chrome profile per engine (log in once by hand with
   `main.py login`; the session survives for weeks).
 - Every action takes a LIST of selectors (fallbacks) so small UI changes do not
-  break the engine.
+  break the engine. The first VISIBLE match wins.
+- Elements inside iframes: "iframe#editor >>> button.save" (frame >>> element,
+  chainable for nested frames).
 - Human pace between actions, human-speed typing.
 - Detects login walls / CAPTCHA / verification, pings you, waits for you to
   solve it by hand, then continues. It never solves or bypasses them.
@@ -166,9 +168,20 @@ class Browser:
         self._page = page
 
     # ------------------------------------------------------------ pacing
-    def _pause(self) -> None:
+    def pause(self) -> None:
+        """Human pause between actions (from config pace.action_delay)."""
         if self.pace is not None:
             self.pace.action()
+
+    _pause = pause  # backwards compatible alias
+
+    def _locator(self, sel: str):
+        """CSS / role= / text= selector, or 'frame-selector >>> inner-selector' for iframes."""
+        parts = [p.strip() for p in sel.split(">>>")]
+        root = self.page
+        for frame_sel in parts[:-1]:
+            root = root.frame_locator(frame_sel)
+        return root.locator(parts[-1])
 
     # ------------------------------------------------------------ navigation
     def goto(self, url: str, wait: str = "domcontentloaded", timeout: float = 45_000) -> None:
@@ -193,13 +206,17 @@ class Browser:
         deadline = time.monotonic() + timeout / 1000
         while True:
             for sel in sels:
-                loc = self.page.locator(sel).first
                 try:
+                    all_matches = self._locator(sel)
+                    count = all_matches.count()
                     if state == "attached":
-                        if loc.count() > 0:
+                        if count > 0:
+                            return all_matches.first
+                        continue
+                    for i in range(min(count, 25)):  # first VISIBLE match, not just the first match
+                        loc = all_matches.nth(i)
+                        if loc.is_visible():
                             return loc
-                    elif loc.is_visible():
-                        return loc
                 except Exception:
                     continue
             if time.monotonic() >= deadline:
@@ -229,9 +246,23 @@ class Browser:
 
     def _visible(self, sel: str) -> bool:
         try:
-            return self.page.locator(sel).first.is_visible()
+            matches = self._locator(sel)
+            return any(matches.nth(i).is_visible() for i in range(min(matches.count(), 25)))
         except Exception:
             return False
+
+    def wait_enabled(self, selectors: Selectors, timeout: float = 120_000):
+        """Wait until a button is visible AND enabled (e.g. Post after an upload finishes)."""
+        deadline = time.monotonic() + timeout / 1000
+        while time.monotonic() < deadline:
+            try:
+                loc = self.find(selectors, timeout=2_000)
+                if loc.is_enabled() and loc.get_attribute("aria-disabled") not in ("true",):
+                    return loc
+            except TimeoutError:
+                pass
+            time.sleep(0.5)
+        raise TimeoutError(f"not enabled within {timeout / 1000:.0f}s: {_as_list(selectors)}")
 
     # ------------------------------------------------------------ actions
     def click(self, selectors: Selectors, timeout: float = 15_000, force: bool = False) -> None:
