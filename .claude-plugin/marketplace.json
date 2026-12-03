@@ -1,0 +1,28 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "kenso-skills",
+  "owner": {
+    "name": "kenso",
+    "url": "https://github.com/cieepo"
+  },
+  "metadata": {
+    "description": "Skills that make Claude Code build scripts that do your repetitive work forever - at zero token cost. Made by kenso.",
+    "version": "1.0.0",
+    "repository": "https://github.com/cieepo/kenso-skills"
+  },
+  "plugins": [
+    {
+      "name": "kenso",
+      "description": "Turn any repetitive task (posting to TikTok, generating images in ChatGPT, editing videos, scraping trends) into a double-click Python engine that runs forever without burning Claude usage.",
+      "version": "1.0.0",
+      "source": "./",
+      "category": "productivity",
+      "author": {
+        "name": "kenso",
+        "url": "https://github.com/cieepo"
+      },
+      "homepage": "https://github.com/cieepo/kenso-skills",
+      "tags": ["automation", "python", "playwright", "tiktok", "chatgpt", "content", "scripts", "zero-usage"]
+    }
+  ]
+}

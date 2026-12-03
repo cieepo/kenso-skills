@@ -1,0 +1,7 @@
+__ENGINE_NAME__ - __ONE_LINE__
+
+1. First time only: double-click  setup.bat__LOGIN_STEP__
+2. Put your work in  __QUEUE__   (see README.md)
+3. Double-click  run.bat   - results go to the  output  folder
+
+Built with kenso-skills - https://github.com/cieepo/kenso-skills

@@ -1,0 +1,39 @@
+# __ENGINE_NAME__ settings. Change values, save, run again. Lines starting with # are notes.
+
+engine:
+  name: __ENGINE_NAME__
+  version: 1
+
+queue:
+  source: __QUEUE__        # jobs.csv | jobs.xlsx | inbox   (where the work comes from)
+  id_field: id             # column with a unique id per job
+  max_attempts: 3          # give up on a job after this many failures
+
+limits:
+  per_run: 20              # max jobs each time you start it
+  per_day: 50              # max jobs per day (stays safe and natural)
+
+schedule:
+  active_hours: "08:00-23:00"   # the engine only works in this window ("always" = any time)
+
+pace:
+  action_delay: [0.6, 1.8]      # seconds between clicks (human pace)
+  job_delay: [20, 60]           # seconds between jobs
+  typing_delay_ms: [45, 140]    # per keystroke
+
+browser:
+  profile: state/browser-profile   # your saved login lives here - never share this folder
+  channel: chrome                  # chrome = your installed Google Chrome; "" = built-in Chromium
+  headless: false                  # true = invisible window (only after everything works)
+  viewport: [1400, 900]
+
+human:
+  wait_minutes: 20         # how long to wait for you when a login / verification shows up
+
+notify:
+  on: [human_needed, run_failed, run_summary]   # remove items you do not want pings for
+
+require_approval: false    # true = ask YES/NO on Telegram before each final post/send
+dry_run: false             # true = rehearse only, never post/send
+
+# ---- engine-specific settings below ----
