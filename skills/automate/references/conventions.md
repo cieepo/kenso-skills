@@ -206,6 +206,14 @@ Always give 2-3 fallbacks per step (`browser.click(["...", "...", "..."])`).
 Avoid generated class names (`.css-1x2y3z`). Record every selector in
 AUTOMATION.md.
 
+**Sites are translated.** Users run websites in their own language (Polish, German...),
+so `role=button[name="Send"]` or `text=Post` fail for them. Prefer language-independent
+hooks first (`data-testid`, `data-e2e`, `name=`, `id`, `type="submit"`, structure like
+`form textarea`), and when a text/label selector is unavoidable add the user's language as
+a fallback (`button[aria-label*="Send" i]`, `button[aria-label*="Wyślij" i]`). Same for
+message regexes (limits, refusals, success toasts). Alternative: switch the site's language
+to English once in the engine's own browser profile and note it in AUTOMATION.md.
+
 ## 14. Safety rails built into every engine
 
 - Own accounts only, one browser profile per account.

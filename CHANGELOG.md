@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1 - 2026-12
+
+Fixes from live checks on real sites and a real double-click setup.
+
+- Windows launchers (`run.bat`, `login.bat`, `status.bat`) call `setup.bat` by full path,
+  so first-time setup also works where `NoDefaultCurrentDirectoryInExePath` is set.
+- chatgpt-images: selectors updated after a live check of chatgpt.com
+  (`textarea[name="prompt"]`, `form button[type="submit"]`); limit / refusal detection
+  also understands the Polish UI; refused prompts fail at once instead of being retried.
+- Kit: `GiveUp` (fail without retries), Polish "verify you are human" texts in blocker
+  detection, rule in the conventions for translated website labels.
+- browser-bot `site_map.py`: `fill:` action works with selectors containing `=`.
+- Posters verified on the live sites to detect a logged-out session correctly.
+
 ## 1.0.0 - 2026-12
 
 First public release.

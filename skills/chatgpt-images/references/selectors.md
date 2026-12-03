@@ -7,18 +7,28 @@ and record the result in the engine's AUTOMATION.md (date + what changed).
 | step | primary | fallbacks |
 |---|---|---|
 | logged in | `[data-testid="accounts-profile-button"]` | `button[aria-label*="profile" i]`, `nav a[href^="/c/"]` |
-| prompt box | `#prompt-textarea` | `div.ProseMirror[contenteditable="true"]`, `textarea[placeholder*="Ask" i]` |
+| prompt box | `#prompt-textarea` | `textarea[name="prompt"]`, `div.ProseMirror[contenteditable="true"]`, `form textarea` |
 | file input | `input[type="file"][accept*="image"]` | `input[type="file"][multiple]`, `input[type="file"]` |
 | attach button | `[data-testid="composer-plus-btn"]` | `button[aria-label*="Add photos" i]`, `button[aria-label*="Attach" i]` |
 | upload busy | `[role="progressbar"]` | `[data-testid*="upload-progress" i]` |
-| send | `[data-testid="send-button"]` | `#composer-submit-button`, `button[aria-label*="Send" i]` |
+| send | `[data-testid="send-button"]` | `#composer-submit-button`, `form button[type="submit"]`, `button[aria-label*="Send" i]`, `button[aria-label*="Wyślij" i]` |
 | stop (generating) | `[data-testid="stop-button"]` | `button[aria-label*="Stop" i]` |
 | result image | `[data-message-author-role="assistant"] img[alt*="Generated" i]` | `img[alt^="Generated image" i]`, `... img[src*="oaiusercontent" i]` |
 | download | nearest `button`/`a` with "download" in aria-label/text around the image | `button[aria-label*="Download" i]`, `[data-testid="download-button"]` |
 | last answer text | `[data-message-author-role="assistant"] >> nth=-1` | `article >> nth=-1` |
 
 Text patterns (regex in engine.py): `LIMIT_RE` (limit reached / resets), `REFUSAL_RE`
-(content policy), `RETRY_AT_RE` / `RETRY_IN_RE` (when the limit resets).
+(content policy), `RETRY_AT_RE` / `RETRY_IN_RE` (when the limit resets). English and Polish
+wordings are built in; for another UI language add its wording to both regexes, or set
+ChatGPT's language to English once (Settings -> General -> Language) in the engine's window.
+
+### Live check 2026-12-03 (logged out, Polish UI)
+- Composer: `textarea[name="prompt"]` (`#mobile-composer-prompt`), no `data-testid`.
+- Send: `button[type="submit"]` inside the composer `form`, label "Wyślij wiadomość".
+- File inputs: `#octane-mobile-composer-photos-input` (`accept="image/*"`) - matched by
+  `input[type="file"][accept*="image"]`.
+- Attach: button labelled "Dodaj pliki i inne elementy" (translated - use the file input).
+- Logged-in pages (image result, download, stop) still need the first-run check.
 
 ## Re-learn the selectors (10 minutes, cheap)
 

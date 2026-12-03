@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 title __ENGINE_NAME__
-if not exist ".venv\Scripts\python.exe" call setup.bat nopause
+if not exist ".venv\Scripts\python.exe" call "%~dp0setup.bat" nopause
 ".venv\Scripts\python.exe" main.py %*
 set "CODE=%ERRORLEVEL%"
 if "%~1"=="" (

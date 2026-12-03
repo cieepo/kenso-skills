@@ -40,7 +40,10 @@ BLOCKER_SELECTORS = (
 )
 BLOCKER_TEXT = re.compile(
     r"verify (you are|you're) (a )?human|are you a robot|unusual (activity|traffic)|"
-    r"confirm it'?s you|security check|drag the (slider|puzzle)|select all (images|squares)",
+    r"confirm it'?s you|security check|drag the (slider|puzzle)|select all (images|squares)|"
+    # Polish UI (viewers often run sites in Polish) - extend for other languages the same way
+    r"zweryfikuj,? (że|czy) jesteś człowiekiem|nie jestem robotem|nietypow\w+ aktywnoś\w+|"
+    r"potwierdź,? że to (ty|Ty)|przeciągnij suwak|kontrola bezpieczeństwa",
     re.I,
 )
 

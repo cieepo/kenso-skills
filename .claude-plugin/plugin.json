@@ -1,7 +1,7 @@
 {
   "name": "kenso",
   "description": "Turn any repetitive task (posting to TikTok, generating images in ChatGPT, editing videos, scraping trends) into a double-click Python engine that runs forever without burning Claude usage.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "name": "kenso",
     "url": "https://github.com/cieepo"

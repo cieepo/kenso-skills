@@ -292,7 +292,8 @@ def run_action(page, spec: str) -> None:
     elif kind == "hover":
         page.locator(arg).first.hover(timeout=15_000)
     elif kind == "fill":
-        sel, _, text = arg.partition("=")
+        # fill:<selector>=<text>  (split at the LAST "=" so selectors like [name="x"] work)
+        sel, _, text = arg.rpartition("=")
         loc = page.locator(sel).first
         loc.click(timeout=15_000)
         if loc.evaluate("e => e.isContentEditable"):

@@ -50,25 +50,29 @@ LOGGED_IN = ['[data-testid="accounts-profile-button"]', 'button[aria-label*="pro
 
 # Every selector: 2-4 fallbacks, best first. VERIFY ON FIRST RUN (ChatGPT changes its UI often).
 SEL = {
-    "prompt": ['#prompt-textarea', 'div[contenteditable="true"]#prompt-textarea',
-               'div.ProseMirror[contenteditable="true"]', 'textarea[placeholder*="Ask" i]'],
+    # UI language independent selectors first (ChatGPT labels are translated: "Send" = "Wyślij"...)
+    "prompt": ['#prompt-textarea', 'textarea[name="prompt"]', 'div.ProseMirror[contenteditable="true"]',
+               'form textarea', 'form div[contenteditable="true"]'],
     "file_input": ['input[type="file"][accept*="image"]', 'input[type="file"][multiple]', 'input[type="file"]'],
     "attach_btn": ['[data-testid="composer-plus-btn"]', 'button[aria-label*="Add photos" i]',
                    'button[aria-label*="Attach" i]'],
     "upload_busy": ['[role="progressbar"]', '[data-testid*="upload-progress" i]', 'svg circle[class*="progress" i]'],
-    "send": ['[data-testid="send-button"]', '#composer-submit-button', 'button[aria-label*="Send" i]'],
-    "stop": ['[data-testid="stop-button"]', 'button[aria-label*="Stop" i]', 'button[aria-label*="Stop streaming" i]'],
+    "send": ['[data-testid="send-button"]', '#composer-submit-button', 'form button[type="submit"]',
+             'button[aria-label*="Send" i]', 'button[aria-label*="Wyślij" i]'],
+    "stop": ['[data-testid="stop-button"]', 'button[aria-label*="Stop" i]', 'button[aria-label*="Zatrzymaj" i]'],
     "image": ['[data-message-author-role="assistant"] img[alt*="Generated" i]', 'img[alt^="Generated image" i]',
               '[data-message-author-role="assistant"] img[src*="oaiusercontent" i]',
               'article img[alt*="Generated" i]'],
-    "download": ['button[aria-label*="Download" i]', '[data-testid="download-button"]',
-                 'role=button[name=/download/i]'],
+    "download": ['[data-testid="download-button"]', 'button[aria-label*="Download" i]',
+                 'button[aria-label*="Pobierz" i]', 'role=button[name=/download|pobierz/i]'],
     "assistant_last": ['[data-message-author-role="assistant"] >> nth=-1', 'article >> nth=-1'],
 }
 LIMIT_RE = re.compile(r"(you'?ve|you have) (hit|reached) (the|your)[\w\s]{0,20} limit|image generation[\w\s]{0,12}limit|"
-                      r"rate limit|reached (our|the) limit|too many (image )?requests|limit resets", re.I)
+                      r"rate limit|reached (our|the) limit|too many (image )?requests|limit resets|"
+                      r"osiągn\w* (limit|limitu)|limit (generowania|obrazów)|zbyt wiele (próśb|żądań)", re.I)
 REFUSAL_RE = re.compile(r"(violate|violates|against) our (content )?polic|I can'?t (help|create|generate|make) "
-                        r"(that|this|images? of)|I'?m (unable|not able) to (create|generate)", re.I)
+                        r"(that|this|images? of)|I'?m (unable|not able) to (create|generate)|"
+                        r"narusza\w* (nasz\w* )?zasad|nie mogę (utworzyć|wygenerować|stworzyć|pomóc)", re.I)
 RETRY_AT_RE = re.compile(r"(?:after|at)\s+(\d{1,2}:\d{2}\s*(?:AM|PM)?)", re.I)
 RETRY_IN_RE = re.compile(r"in\s+(?:(\d+)\s*hours?)?\s*(?:and\s*)?(?:(\d+)\s*minutes?)?", re.I)
 
