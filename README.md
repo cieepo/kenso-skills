@@ -45,6 +45,10 @@ The engine works like a careful person: it opens **its own Chrome window**, uses
 you already use, types at human speed, keeps daily limits and pings your phone when it needs
 you. **No API keys, no developer accounts, no coding.**
 
+<img src="assets/showcase.png" alt="Real output of two kenso engines: carousel slides and a voiced video with subtitles" width="100%">
+
+<sub>Real output: a <code>slide-maker</code> engine rendered the carousels from a CSV, a <code>video-factory</code> engine turned them into voiced videos with subtitles. No AI, no usage, 12 seconds.</sub>
+
 ---
 
 ## 🚀 Install in 60 seconds

@@ -31,6 +31,11 @@ class StopRun(Exception):
     posts not passed yet). The current job stays pending, no "needs you" ping, exit code 0."""
 
 
+class GiveUp(Exception):
+    """This job can never succeed as it is (refused prompt, missing file, bad data):
+    mark it failed right away, no retries. Fix the input, then `retry-failed`."""
+
+
 class SkipJob(Exception):
     """Raise inside process() to skip a job without counting it as a failure."""
 

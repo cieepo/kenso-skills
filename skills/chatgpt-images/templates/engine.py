@@ -28,7 +28,7 @@ import re
 import time
 from pathlib import Path
 
-from kenso_kit import HumanNeeded, SkipJob, media  # noqa: F401
+from kenso_kit import GiveUp, HumanNeeded, SkipJob, media  # noqa: F401
 
 NEEDS_BROWSER = True
 NEEDS_FFMPEG = False
@@ -265,7 +265,7 @@ def wait_for_image(job, ctx, before: int):
             hit_limit(ctx, tail)
         busy = any(b._visible(s) for s in SEL["stop"])
         if not busy and REFUSAL_RE.search(tail) and count_images(b) <= before:
-            raise ValueError(f"ChatGPT refused this prompt: {tail.strip()[:200]} - rewrite the prompt")
+            raise GiveUp(f"ChatGPT refused this prompt: {tail.strip()[:200]} - rewrite the prompt")
         n = count_images(b)
         if n > before and not busy:
             img = _last_image(b)

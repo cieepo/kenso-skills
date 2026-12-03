@@ -73,7 +73,17 @@ def engine_name(folder: Path) -> str:
     return folder.name
 
 
+def _finished_ids(folder: Path) -> set[str]:
+    """Job ids the engine will not pick up again (done / skipped)."""
+    try:
+        data = json.loads((folder / "state" / "state.json").read_text(encoding="utf-8"))
+        return {jid for jid, rec in data.get("jobs", {}).items() if rec.get("status") in ("done", "skipped")}
+    except Exception:
+        return set()
+
+
 def count_queue(folder: Path) -> tuple[int | None, str]:
+    """Jobs still waiting: queue entries minus done/skipped ones (comment rows '#...' ignored)."""
     cfg = folder / "config.yaml"
     source = "jobs.csv"
     if cfg.exists():
@@ -81,21 +91,27 @@ def count_queue(folder: Path) -> tuple[int | None, str]:
         if m:
             source = m.group(1).strip("\"'")
     p = folder / source
+    finished = _finished_ids(folder)
     try:
+        ids: list[str] = []
         if p.is_dir():
-            return sum(1 for x in p.iterdir()
-                       if not x.name.startswith(".") and (x.is_dir() or x.suffix.lower() not in (".txt", ".json"))), source
-        if p.suffix.lower() == ".csv" and p.exists():
+            sidecars = {".txt", ".json", ".srt", ".ass", ".vtt"}
+            ids = [x.stem if x.is_file() else x.name for x in p.iterdir()
+                   if not x.name.startswith((".", "~")) and (x.is_dir() or x.suffix.lower() not in sidecars)]
+        elif p.suffix.lower() == ".csv" and p.exists():
             with p.open(encoding="utf-8-sig", newline="") as fh:
-                rows = [r for r in csv.reader(fh) if any(c.strip() for c in r)]
-            return max(len(rows) - 1, 0), source
-        if p.suffix.lower() == ".xlsx" and p.exists():
+                ids = [str(r.get("id") or "").strip() for r in csv.DictReader(fh)]
+        elif p.suffix.lower() == ".xlsx" and p.exists():
             import openpyxl  # optional
             ws = openpyxl.load_workbook(p, read_only=True).active
-            return max(sum(1 for r in ws.iter_rows(values_only=True) if any(c not in (None, "") for c in r)) - 1, 0), source
+            rows = list(ws.iter_rows(values_only=True))
+            col = [str(h).strip().lower() if h else "" for h in rows[0]].index("id") if rows else 0
+            ids = [str(r[col] or "").strip() for r in rows[1:]]
+        else:
+            return None, source
+        return sum(1 for i in ids if i and not i.startswith("#") and i not in finished), source
     except Exception:
-        pass
-    return None, source
+        return None, source
 
 
 def last_run_info(folder: Path) -> dict:

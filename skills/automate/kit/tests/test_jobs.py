@@ -147,3 +147,13 @@ def test_subtitles_are_sidecars(tmp_path):
     (inbox / "v.mp4").write_bytes(b"x")
     (inbox / "v.srt").write_text("1\n", encoding="utf-8")
     assert [j.id for j in JobQueue("inbox", root=tmp_path).jobs()] == ["v"]
+
+
+def test_give_up_fails_without_retry(tmp_path):
+    from kenso_kit import GiveUp
+    write_csv(tmp_path / "jobs.csv", [("K1", "x")])
+    calls = []
+    q = JobQueue("jobs.csv", root=tmp_path, max_attempts=3)
+    rep = q.run(lambda j: calls.append(1) or (_ for _ in ()).throw(GiveUp("refused")))
+    assert len(calls) == 1 and rep.failed == ["K1"]
+    assert JobQueue("jobs.csv", root=tmp_path).pending() == []

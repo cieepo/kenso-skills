@@ -63,6 +63,8 @@ python vf.py loudnorm v.mp4 --out n.mp4 && python vf.py probe n.mp4 --preset tik
 ## Rules
 - Subtitles and hook text stay inside the safe zone (subtitles sit at ~64% height,
   above the TikTok caption; the hook uses slide-maker's safe zone).
+- Slides that already carry text (slide-maker output) use `video.kenburns: gentle`
+  (4% zoom) so the motion never pushes text against the edge; `true` (16%) is for photos.
 - Long-video clips: cut by timestamps the user (or one batched AI call over the
   transcript) chose; never upload other people's content.
 - Keep QA deterministic: `vf.check_video()` (size, audio, length, codec). A failed check

@@ -141,22 +141,43 @@ def ts(value: str | float) -> float:
 
 
 # --------------------------------------------------------------------------- slideshow
-def _motion(i: int, frames: int) -> tuple[str, str, str]:
-    """Ken Burns variants: zoom in, zoom out, pan left, pan right, cycling per image."""
+def _motion(i: int, frames: int, amount: float = 0.16) -> tuple[str, str, str]:
+    """Ken Burns variants: zoom in, zoom out, pan left, pan right, cycling per image.
+
+    amount = how far it zooms (0.16 = 16%, good for photos; 0.04 = gentle, safe for slides
+    with text near the edges).
+    """
     f = max(1, frames - 1)
     kind = i % 4
+    a = max(0.0, float(amount))
+    pan = 1 + a * 0.875
     cx, cy = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
     if kind == 0:
-        return f"1.0+0.16*on/{f}", cx, cy
+        return f"1.0+{a}*on/{f}", cx, cy
     if kind == 1:
-        return f"1.16-0.16*on/{f}", cx, cy
+        return f"{1 + a}-{a}*on/{f}", cx, cy
     if kind == 2:
-        return "1.14", f"(iw-iw/zoom)*(1-on/{f})", cy
-    return "1.14", f"(iw-iw/zoom)*on/{f}", cy
+        return f"{pan}", f"(iw-iw/zoom)*(1-on/{f})", cy
+    return f"{pan}", f"(iw-iw/zoom)*on/{f}", cy
+
+
+def kenburns_amount(value) -> float:
+    """Config value -> zoom amount. true = 0.16 (photos), "gentle" = 0.04 (text slides), false/0 = off,
+    or a number like 0.08."""
+    if value in (False, None, 0, "0", "false", "off", "no"):
+        return 0.0
+    if value in (True, "true", "on", "yes"):
+        return 0.16
+    if str(value).lower() == "gentle":
+        return 0.04
+    try:
+        return max(0.0, min(0.3, float(value)))
+    except (TypeError, ValueError):
+        return 0.16
 
 
 def slideshow(images: list, out: str | Path, *, secs: float | None = None, per_image: float = 3.0,
-              fade: float = 0.5, transition: str = "fade", kenburns: bool = True, size=(1080, 1920),
+              fade: float = 0.5, transition: str = "fade", kenburns=True, size=(1080, 1920),
               fps: int = 30) -> Path:
     """Images -> silent 9:16 video with Ken Burns motion and crossfades."""
     images = [Path(i) for i in images]
@@ -175,8 +196,9 @@ def slideshow(images: list, out: str | Path, *, secs: float | None = None, per_i
     chains = []
     for i, img in enumerate(images):
         args += ["-i", str(img)]
-        if kenburns:
-            z, x, y = _motion(i, frames)
+        amount = kenburns_amount(kenburns)
+        if amount > 0:
+            z, x, y = _motion(i, frames, amount)
             chains.append(f"[{i}:v]scale={w * 2}:{h * 2}:force_original_aspect_ratio=increase,"
                           f"crop={w * 2}:{h * 2},zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={w}x{h}:fps={fps},"
                           f"setsar=1,format=yuv420p[v{i}]")
@@ -652,7 +674,7 @@ def make(spec: dict, out: str | Path, *, base: str | Path = ".", work: str | Pat
     show = work / "slideshow.mp4"
     log(f"  slideshow: {len(images)} image(s), {total:.1f}s")
     slideshow(images, show, secs=total, fade=float(spec.get("fade", 0.5)), transition=spec.get("transition", "fade"),
-              kenburns=bool(spec.get("kenburns", True)), size=size, fps=p["fps"])
+              kenburns=spec.get("kenburns", True), size=size, fps=p["fps"])
 
     # 3. overlays: hook + subtitles in one filter graph
     inputs = ["-i", str(show)]

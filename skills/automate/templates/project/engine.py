@@ -7,12 +7,13 @@ Contract:
         ctx.cfg  ctx.log  ctx.pace  ctx.browser (if NEEDS_BROWSER)  ctx.dry_run  ctx.out  ctx.notify
     raise SkipJob("why")      -> job skipped (not a failure)
     raise StopRun("why")      -> run stops quietly, job stays pending (quota reached, too early...)
+    raise GiveUp("why")       -> job failed for good, no retries (refused, bad input) - fix + retry-failed
     raise HumanNeeded("why")  -> run stops, job stays pending, you get pinged
     any other exception       -> job failed (screenshot + html + traceback saved), retried later
 """
 from __future__ import annotations
 
-from kenso_kit import HumanNeeded, SkipJob, StopRun  # noqa: F401
+from kenso_kit import GiveUp, HumanNeeded, SkipJob, StopRun  # noqa: F401
 
 NEEDS_BROWSER = __NEEDS_BROWSER__
 NEEDS_FFMPEG = False

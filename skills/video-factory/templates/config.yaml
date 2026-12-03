@@ -14,7 +14,7 @@ video:
   highlight: true         # current word in accent colour
   transition: fade        # fade | mix (varied) | any ffmpeg xfade name
   fade: 0.5               # crossfade seconds
-  kenburns: true          # slow zoom/pan on every image
+  kenburns: true          # true = slow zoom/pan (photos) | gentle = tiny zoom, for slides with text | false
   per_image: 3.0          # seconds per image when there is no voice
   min_secs: 6             # never shorter than this
   loudness: -14           # LUFS target (platform standard)

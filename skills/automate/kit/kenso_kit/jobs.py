@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from . import EXIT_FAILED, EXIT_HUMAN, EXIT_OK, HumanNeeded, SkipJob, StopRun
+from . import EXIT_FAILED, EXIT_HUMAN, EXIT_OK, GiveUp, HumanNeeded, SkipJob, StopRun
 
 MEDIA_SIDECARS = {".txt", ".json", ".srt", ".ass", ".vtt"}
 IGNORED_NAMES = {"desktop.ini", "thumbs.db", ".ds_store"}
@@ -366,6 +366,8 @@ class JobQueue:
                 self.mark_pending(job)
                 raise
             except Exception as exc:  # noqa: BLE001 - one bad job must not stop the batch
+                if isinstance(exc, GiveUp):
+                    job.attempts = max(job.attempts, self.max_attempts)  # no retries
                 self.mark_failed(job, exc)
                 if job.id in report.failed:
                     pass

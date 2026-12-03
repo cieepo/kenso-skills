@@ -117,6 +117,21 @@ Job ids: stable and meaningful. Output file naming:
 - Data freshness: if a job depends on fetched data (prices, trends), store the
   fetch time and refuse to publish stale data (`max_data_age_hours`).
 
+## 7b. engine.py hooks and signals
+
+| In engine.py | When / effect |
+|---|---|
+| `prepare(ctx)` | every `run`, before the queue is read (even if empty): rebuild a generated queue, refresh data, check-only passes |
+| `setup(ctx)` | once before the batch, browser already open + logged in |
+| `process(job, ctx)` | one job; return a dict worth remembering (URL, file, ids) |
+| `teardown(ctx)` | once after the batch, also after errors |
+| `doctor(cfg)` | yield `(ok, text, fix)` lines for `main.py doctor` |
+| `raise SkipJob("why")` | skip, not a failure |
+| `raise GiveUp("why")` | failed for good, no retries (refused prompt, broken input) |
+| `raise StopRun("why")` | stop the batch quietly, job stays pending (site quota, minimum gap) - exit 0 |
+| `raise HumanNeeded("why")` | stop, job stays pending, user is pinged - exit 2 |
+| any other exception | failed + artifacts saved, retried once after the batch and on later runs up to `max_attempts` |
+
 ## 8. Human-needed events (login, CAPTCHA, verification, 2FA)
 
 The engine never types passwords and never solves or bypasses CAPTCHAs.

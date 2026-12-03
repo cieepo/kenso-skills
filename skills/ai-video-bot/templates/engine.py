@@ -23,7 +23,7 @@ import re
 import time
 from pathlib import Path
 
-from kenso_kit import HumanNeeded, SkipJob, media  # noqa: F401
+from kenso_kit import GiveUp, HumanNeeded, SkipJob, media  # noqa: F401
 
 NEEDS_BROWSER = True
 NEEDS_FFMPEG = True
@@ -233,7 +233,7 @@ def wait_for_video(ctx, before: int, seen: set[str]):
         if LIMIT_RE.search(text) and count_results(b) <= before:
             stop_for_limit(ctx, LIMIT_RE.search(text).group(0))
         if REFUSAL_RE.search(text) and count_results(b) <= before:
-            raise ValueError(f"site refused the prompt: {REFUSAL_RE.search(text).group(0)} - rewrite it")
+            raise GiveUp(f"site refused the prompt: {REFUSAL_RE.search(text).group(0)} - rewrite it")
         busy = any(b._visible(s) for s in A.get("busy", []))
         if count_results(b) > before and not busy:
             v = newest_result(b)
