@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.2 - 2026-12
+
+Live-tested on real TikTok, Instagram, YouTube and ChatGPT accounts (Polish UI, Opera GX).
+
+- Any Chromium browser: `browser.channel: chrome | edge | opera-gx | opera | brave | vivaldi`
+  or a path to the .exe, with automatic fallback to Chrome / Edge / built-in Chromium.
+- `login.bat` opens the user's normal browser (not script-controlled) on the engine's
+  profile, so Google / YouTube sign-in works; the engine reuses the saved session.
+- Cookie banners are declined automatically (privacy-friendly choice, many languages).
+- Invisible Cloudflare / reCAPTCHA frames no longer count as "needs a human".
+- tiktok-poster: verified live up to Post - multilingual texts, visibility by position,
+  closes the content-check / feature popups.
+- instagram-poster: verified live up to Share - EN + PL selectors.
+- youtube-poster: new Create button selector, PL progress / result texts (verified up to
+  the file picker).
+- chatgpt-images: new `chatgpt.mode: api` (official OpenAI Images API) for PCs where
+  chatgpt.com keeps showing a "verify you are human" loop to the engine window.
+
 ## 1.0.1 - 2026-12
 
 Fixes from live checks on real sites and a real double-click setup.

@@ -68,3 +68,14 @@ When a step fails in a real run, `logs/fail_<job>_<time>.png/.html/.txt` show wh
   `schedule.max_days_ahead` to what the date picker allows.
 - Text fallbacks assume the Studio language is English. Keep the account/browser in
   English, or translate the text fallbacks (Post, Schedule, Show more, Add link...).
+
+## Live check 2026-12-03 (real account, Polish UI, Opera GX, dry run)
+Full flow verified up to the Post button: upload, caption, visibility, stop before posting.
+- Stable `data-e2e` hooks exist and match: `upload_status_container`, `caption_container`,
+  `schedule_container`, `video_visibility_container`, `advanced_settings_container`,
+  `post_video_button`, `save_draft_button`, `discard_post_button`.
+- Texts are translated ("Przesłano", "Opublikuj", "Tylko Ty"): every text selector has an
+  EN + PL fallback; visibility is chosen by option position (same order in every language).
+- After an upload TikTok can show "Turn on automatic content checks?" -> the engine clicks
+  Cancel (keeps the user's settings), a cookie banner (declined automatically) and a
+  "new editing features" tooltip ("Got it" / "Rozumiem").

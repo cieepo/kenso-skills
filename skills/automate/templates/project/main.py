@@ -114,6 +114,39 @@ def cmd_login(cfg, args) -> int:
         return EXIT_OK
     ctx = build_ctx(cfg, args)
     url = getattr(engine, "LOGIN_URL", None) or "about:blank"
+    mode = str(cfg.get_path("browser.login_mode", "plain")).lower()
+    if mode == "plain" and not cfg.get_path("browser.cdp_url"):
+        from kenso_kit.browser import open_plain_browser
+        print()
+        print("  Your browser opens in a separate window (the engine's own profile).")
+        print("  1. Log in like you normally do (password, QR code, phone prompt...).")
+        print("  2. When you see you are logged in, CLOSE that browser window.")
+        print("  The engine never sees your password; it only reuses the saved session.")
+        print()
+        if open_plain_browser(cfg.get_path("browser.channel", "chrome"), ROOT / cfg.get_path(
+                "browser.profile", "state/browser-profile"), url):
+            print("  Window closed - checking the login...")
+            import time as _time
+            ok = False
+            for attempt in range(3):  # the browser may still be shutting down for a few seconds
+                _time.sleep(3)
+                try:
+                    with open_browser(ctx) as b:
+                        b.goto(url)
+                        _time.sleep(3)
+                        ok = b.is_logged_in(getattr(engine, "LOGGED_IN", None), timeout=10_000)
+                    break
+                except HumanNeeded:
+                    print("  The site shows a check (CAPTCHA / verification) - the engine will ask you on its first run.")
+                    ok = True
+                    break
+                except Exception as exc:  # noqa: BLE001
+                    if attempt == 2:
+                        print(f"  Could not check the login automatically ({type(exc).__name__}). Just run the engine.")
+            print("  Logged in - session saved. You can run the engine now." if ok else
+                  "  Not logged in yet (or the site needs a moment). Run login again if run.bat asks for it.")
+            return EXIT_OK
+        print("  (no installed browser found - using the engine's own window instead)")
     with open_browser(ctx) as b:
         b.login_session(url, getattr(engine, "LOGGED_IN", None))
     return EXIT_OK

@@ -144,7 +144,7 @@ Type `/kenso:<name>` - or just describe what you want; Claude picks the right sk
 
 | Skill | What it does for you |
 |---|---|
-| **`chatgpt-images`** | Generates images in **ChatGPT** (the normal website, no API) from a list of prompts - with reference photos, auto-download, size checks and automatic "fix this" re-prompts. |
+| **`chatgpt-images`** | Generates images in **ChatGPT** from a list of prompts - through the normal website (no API key) or, if ChatGPT's "are you human" check gets in the way, through the official OpenAI API. Reference photos, auto-download, size checks and automatic "fix this" re-prompts. |
 | **`ai-video-bot`** | The same for AI video websites (Sora, Veo, Kling, Runway, ...): queue of prompts -> finished clips in a folder. |
 | **`caption-writer`** | Hundreds of titles, captions, hashtags and descriptions for TikTok / Instagram / YouTube in one go, in any language. |
 | **`slide-maker`** | Carousels and slides with **pixel-perfect text** (prices, hooks, CTAs) placed by code in the platform's safe zones - no more "move the text up" loops. |
@@ -259,6 +259,8 @@ Read [docs/SAFETY.md](docs/SAFETY.md) before automating social accounts.
 <details><summary><b>Do I need API keys or a developer account?</b></summary><br/>No. Engines use the normal websites in their own Chrome window, like you do. Keys are optional.</details>
 
 <details><summary><b>Windows, Mac or Linux?</b></summary><br/>All three. Windows gets <code>.bat</code> files, Mac/Linux <code>.sh</code> files.</details>
+
+<details><summary><b>I use Opera GX / Opera / Edge / Brave, not Chrome. Does it work?</b></summary><br/>Yes. Engines run in any Chromium browser: Chrome, Edge, Opera, Opera GX, Brave, Vivaldi. Tell Claude which one you use (or set <code>browser.channel: opera-gx</code> in <code>config.yaml</code>). The engine opens its own window of that browser with its own profile, so you log in there once. Opera users: sign in to your Opera account in that window and your saved passwords sync over.</details>
 
 <details><summary><b>What if TikTok or ChatGPT changes its website?</b></summary><br/>The engine stops safely, saves a screenshot and pings you. <code>/kenso:fix-bot &lt;engine&gt;</code> repairs it in minutes.</details>
 

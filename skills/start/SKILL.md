@@ -21,6 +21,13 @@ Windows `winget install Python.Python.3.12`, macOS `brew install python`.
 
 The doctor also creates `~/kenso-automations/` with `HQ.md` if it does not exist.
 
+Ask which browser the user normally uses. Engines work with Chrome, Edge, Opera,
+Opera GX, Brave and Vivaldi (any Chromium browser): pass
+`--set browser.channel=opera-gx` (or `edge`, `brave`, ...) when scaffolding, so the
+engine window is the browser they know. The engine always uses its OWN profile, so
+the user logs in once inside the engine window (tip for Opera / Opera GX users: signing
+in to their Opera account there syncs saved passwords for autofill).
+
 ## 2. Explain the idea in 3 lines (adapt to their language)
 
 > Normally Claude does repetitive work step by step and burns your usage.

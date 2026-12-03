@@ -30,11 +30,6 @@ from pathlib import Path
 
 from kenso_kit import GiveUp, HumanNeeded, SkipJob, media  # noqa: F401
 
-NEEDS_BROWSER = True
-NEEDS_FFMPEG = False
-REQUIRES = ["PIL", "playwright"]
-
-
 def _cfg_value(path: str, default):
     try:  # main.py chdirs into the engine folder before importing this module
         from kenso_kit.config import load_config
@@ -43,7 +38,14 @@ def _cfg_value(path: str, default):
         return default
 
 
-LOGIN_URL = _cfg_value("chatgpt.url", "https://chatgpt.com/")
+# mode "web" = the ChatGPT website in the engine's browser (no key, your ChatGPT plan).
+# mode "api" = the official OpenAI Images API (OPENAI_API_KEY in .env, paid per image, never blocked).
+MODE = str(_cfg_value("chatgpt.mode", "web")).lower()
+NEEDS_BROWSER = MODE != "api"
+NEEDS_FFMPEG = False
+REQUIRES = ["PIL"] + (["playwright"] if NEEDS_BROWSER else [])
+
+LOGIN_URL = _cfg_value("chatgpt.url", "https://chatgpt.com/") if NEEDS_BROWSER else None
 # Proof of being logged in (guests also see a prompt box, so use account UI). Verify on first run.
 LOGGED_IN = ['[data-testid="accounts-profile-button"]', 'button[aria-label*="profile" i]',
              'nav a[href^="/c/"]', '[data-testid="profile-button"]']
@@ -359,6 +361,51 @@ def generate_one(job, ctx, prompt: str, raw: Path, wh, refs=None) -> Path:
 
 
 # --------------------------------------------------------------------------- job
+
+# ------------------------------------------------------------------ API mode
+API_SIZES = {"portrait": "1024x1536", "landscape": "1536x1024", "square": "1024x1024"}
+
+
+def api_generate(ctx, prompt: str, raw: Path, wh, refs=None, edit_from: Path | None = None) -> Path:
+    """One image through the OpenAI Images API. refs / edit_from -> the edits endpoint."""
+    import base64
+    import os
+
+    import requests
+
+    key = os.environ.get("OPENAI_API_KEY")
+    if not key:
+        raise HumanNeeded("chatgpt.mode is 'api' but OPENAI_API_KEY is empty - put your key in .env")
+    c = _c(ctx)
+    model = c.get("api_model", "gpt-image-1")
+    size = API_SIZES[orientation(wh)]
+    quality = c.get("api_quality", "medium")
+    headers = {"Authorization": f"Bearer {key}"}
+    base = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+    images = [Path(r) for r in (refs or [])] + ([edit_from] if edit_from else [])
+    if images:
+        files = [("image[]", (img.name, img.read_bytes(), "image/png")) for img in images]
+        r = requests.post(f"{base}/images/edits", headers=headers, files=files, timeout=300,
+                          data={"model": model, "prompt": prompt, "size": size, "quality": quality, "n": 1})
+    else:
+        r = requests.post(f"{base}/images/generations", headers=headers, timeout=300,
+                          json={"model": model, "prompt": prompt, "size": size, "quality": quality, "n": 1})
+    if r.status_code == 429:
+        from kenso_kit import StopRun
+        raise StopRun("OpenAI rate limit / quota reached - the engine continues on the next run")
+    if r.status_code == 400 and "safety" in r.text.lower():
+        raise GiveUp(f"OpenAI refused this prompt (safety system) - rewrite it: {r.text[:200]}")
+    if not r.ok:
+        raise RuntimeError(f"OpenAI API error {r.status_code}: {r.text[:300]}")
+    data = r.json()["data"][0]
+    raw.parent.mkdir(parents=True, exist_ok=True)
+    if data.get("b64_json"):
+        raw.write_bytes(base64.b64decode(data["b64_json"]))
+    else:
+        raw.write_bytes(requests.get(data["url"], timeout=120).content)
+    return raw
+
+
 def process(job, ctx) -> dict | None:
     c = _c(ctx)
     if not job.get("prompt"):
@@ -379,6 +426,9 @@ def process(job, ctx) -> dict | None:
     for r in refs:
         if not Path(r).exists():
             raise FileNotFoundError(f"reference image not found: {r}")
+
+    if MODE == "api":
+        return process_api(job, ctx, c, wh, outs, work, refs, fix, fix_key, fix_pending, variants)
 
     if fix_pending and job.result.get("chat_url"):
         ctx.browser.goto(job.result["chat_url"])     # same chat = same picture, narrow change
@@ -424,3 +474,36 @@ def process(job, ctx) -> dict | None:
         ctx.log.info(f"  saved {out.name}")
     url = remember_chat(job, ctx)
     return {"files": files, "chat_url": url, **({"fix_done": fix_key} if fix else {})}
+
+
+def process_api(job, ctx, c, wh, outs, work, refs, fix, fix_key, fix_pending, variants) -> dict | None:
+    prompt = build_prompt(job, ctx, wh)
+    if ctx.dry_run:
+        ctx.log.info(f"  dry run (api): would request {variants} image(s): {prompt[:120]}")
+        return None
+    files = []
+    redo = int(job.get("fix_part", variants)) if fix_pending else 0
+    for n, out in enumerate(outs, 1):
+        if out.exists() and n != redo:
+            files.append(str(out))
+            continue
+        raw = work / f"raw_{n:02d}.png"
+        if n == redo and raw.exists():   # narrow fix on the same picture via the edits endpoint
+            text = FIX_TEMPLATE.format(fix=fix, fmt=ASPECT_WORDS[orientation(wh)])
+            api_generate(ctx, text, raw, wh, edit_from=raw)
+        else:
+            api_generate(ctx, prompt, raw, wh, refs=refs if n == 1 else None)
+        for attempt in range(int(c.get("max_fixes", 2)) + 1):
+            probs = image_problems(raw, wh, c)
+            fix_text = fix_text_for(probs, wh) if probs else None
+            if not probs or not fix_text or attempt == int(c.get("max_fixes", 2)):
+                break
+            api_generate(ctx, FIX_TEMPLATE.format(fix=fix_text, fmt=ASPECT_WORDS[orientation(wh)]), raw, wh,
+                         edit_from=raw)
+        media.fit_cover(raw, out, *wh)
+        probs = media.check_image(out, size=wh, not_blank=True)
+        if probs:
+            raise ValueError("; ".join(probs))
+        files.append(str(out))
+        ctx.log.info(f"  saved {out.name}")
+    return {"files": files, "mode": "api", **({"fix_done": fix_key} if fix else {})}

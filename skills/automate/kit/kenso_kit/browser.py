@@ -48,6 +48,146 @@ BLOCKER_TEXT = re.compile(
 )
 
 
+# browser.channel values -> how to start that browser. Any Chromium browser works.
+PLAYWRIGHT_CHANNELS = {"chrome": "chrome", "google-chrome": "chrome", "edge": "msedge", "msedge": "msedge"}
+
+
+def _newest_version_dir(base: Path) -> Path | None:
+    """Opera installs a launcher opera.exe plus versioned folders; drive the versioned binary."""
+    versions = [p for p in base.iterdir() if p.is_dir() and p.name[:1].isdigit() and (p / "opera.exe").exists()]
+    if not versions:
+        return None
+    return sorted(versions, key=lambda p: [int(x) for x in p.name.split(".") if x.isdigit()])[-1]
+
+
+def find_browser_executable(name: str) -> str | None:
+    """Path to an installed Chromium-based browser: opera, opera-gx, brave, vivaldi, or a full path."""
+    import os
+    import shutil
+    import sys
+
+    raw = (name or "").strip().strip('"')
+    if raw and (Path(raw).suffix.lower() == ".exe" or os.sep in raw or "/" in raw) and Path(raw).exists():
+        return str(Path(raw))
+    key = raw.lower().replace(" ", "-").replace("_", "-")
+    local = Path(os.environ.get("LOCALAPPDATA", ""))
+    progs = [Path(os.environ.get(v, "")) for v in ("PROGRAMFILES", "PROGRAMFILES(X86)")]
+    if sys.platform == "win32":
+        if key in ("opera-gx", "operagx", "gx"):
+            base = local / "Programs" / "Opera GX"
+            v = _newest_version_dir(base) if base.exists() else None
+            return str(v / "opera.exe") if v else None
+        if key == "opera":
+            base = local / "Programs" / "Opera"
+            v = _newest_version_dir(base) if base.exists() else None
+            return str(v / "opera.exe") if v else None
+        rel = {"brave": "BraveSoftware/Brave-Browser/Application/brave.exe",
+               "vivaldi": "Vivaldi/Application/vivaldi.exe"}.get(key)
+        if rel:
+            for root in [local, *progs]:
+                if (root / rel).exists():
+                    return str(root / rel)
+        return None
+    if sys.platform == "darwin":
+        app = {"opera-gx": "Opera GX.app/Contents/MacOS/Opera", "opera": "Opera.app/Contents/MacOS/Opera",
+               "brave": "Brave Browser.app/Contents/MacOS/Brave Browser",
+               "vivaldi": "Vivaldi.app/Contents/MacOS/Vivaldi"}.get(key)
+        if app and Path("/Applications", app).exists():
+            return str(Path("/Applications", app))
+        return None
+    for exe in {"opera-gx": ["opera-gx"], "opera": ["opera"], "brave": ["brave-browser", "brave"],
+                "vivaldi": ["vivaldi"]}.get(key, []):
+        if shutil.which(exe):
+            return shutil.which(exe)
+    return None
+
+
+def installed_browser_path(channel: str | None) -> str | None:
+    """Executable of the browser named in browser.channel (chrome / edge / opera-gx / ... / path)."""
+    import os
+    import sys
+
+    name = (channel or "").strip().lower()
+    if name in ("chrome", "google-chrome", ""):
+        cands = []
+        if sys.platform == "win32":
+            for v in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+                if os.environ.get(v):
+                    cands.append(Path(os.environ[v]) / "Google/Chrome/Application/chrome.exe")
+        elif sys.platform == "darwin":
+            cands.append(Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"))
+        else:
+            import shutil
+            for exe in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+                if shutil.which(exe):
+                    return shutil.which(exe)
+        return next((str(c) for c in cands if c.exists()), None)
+    if name in ("edge", "msedge"):
+        cands = []
+        if sys.platform == "win32":
+            for v in ("PROGRAMFILES(X86)", "PROGRAMFILES"):
+                if os.environ.get(v):
+                    cands.append(Path(os.environ[v]) / "Microsoft/Edge/Application/msedge.exe")
+        elif sys.platform == "darwin":
+            cands.append(Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"))
+        return next((str(c) for c in cands if c.exists()), None)
+    return find_browser_executable(channel or "")
+
+
+def open_plain_browser(channel: str | None, profile: str | Path, url: str, wait: bool = True) -> bool:
+    """Open the user's normal browser (NOT driven by a script) on the engine's own profile.
+
+    Used for logging in: sites like Google refuse sign-in inside script-controlled windows,
+    and that check is right to exist. A plain window is just the user's browser, so the user
+    logs in normally; the session cookies land in the engine's profile and the engine reuses
+    them later. Returns False when no installed browser was found.
+    """
+    import subprocess
+
+    exe = installed_browser_path(channel) or installed_browser_path("chrome") or installed_browser_path("edge")
+    if not exe:
+        return False
+    profile = Path(profile).resolve()
+    profile.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen([exe, f"--user-data-dir={profile}", "--no-first-run",
+                             "--no-default-browser-check", "--new-window", url])
+    if wait:
+        proc.wait()
+        # some browsers hand the window to a child process; wait until the profile is free
+        lock_names = ("SingletonLock", "lockfile")
+        for _ in range(600):
+            if not any((profile / n).exists() for n in lock_names) and not _profile_in_use(profile):
+                break
+            time.sleep(1)
+    return True
+
+
+def _profile_in_use(profile: Path) -> bool:
+    """True while a browser process still has this profile open (Windows: lockfile is held)."""
+    lock = profile / "lockfile"
+    if not lock.exists():
+        return False
+    try:
+        with open(lock, "a"):
+            pass
+        lock.unlink(missing_ok=True)
+        return False
+    except OSError:
+        return True
+
+
+# Cookie banners: always pick the privacy-friendly choice (decline optional cookies).
+COOKIE_DECLINE = (
+    'button:has-text("Decline optional cookies")', 'button:has-text("Reject optional cookies")',
+    'button:has-text("Reject all")', 'button:has-text("Decline all")', 'button:has-text("Only necessary")',
+    'button:has-text("Only essential")', 'button:has-text("Reject non-essential")',
+    'button:has-text("Odrzuć opcjonalne pliki cookie")', 'button:has-text("Odrzuć niepotrzebne pliki cookie")',
+    'button:has-text("Odrzuć wszystkie")', 'button:has-text("Tylko niezbędne")',
+    'button:has-text("Alle ablehnen")', 'button:has-text("Optionale Cookies ablehnen")',
+    'button:has-text("Rechazar todo")', 'button:has-text("Tout refuser")', 'button:has-text("Rifiuta tutto")',
+)
+
+
 def _as_list(selectors: Selectors) -> list[str]:
     return [selectors] if isinstance(selectors, str) else list(selectors)
 
@@ -109,42 +249,63 @@ class Browser:
             self.profile.mkdir(parents=True, exist_ok=True)
             self.context = self._launch_persistent()
         self.context.set_default_timeout(20_000)
-        self._page = self.context.pages[0] if self.context.pages else self.context.new_page()
+        pages = [p for p in self.context.pages if not p.url.startswith(("opera:", "chrome:", "edge:", "brave:"))]
+        self._page = pages[0] if pages else self.context.new_page()
         return self
 
     def _launch_persistent(self):
         kwargs = dict(user_data_dir=str(self.profile), headless=self.headless, accept_downloads=True,
-                      downloads_path=str(self.downloads))
+                      downloads_path=str(self.downloads),
+                      args=["--no-first-run", "--no-default-browser-check"])
         if self.viewport:
             kwargs["viewport"] = {"width": self.viewport[0], "height": self.viewport[1]}
         else:
             kwargs["no_viewport"] = True
         if self.locale:
             kwargs["locale"] = self.locale
+
+        # Which browser: chrome / edge (Playwright channels), opera / opera-gx / brave / vivaldi or a
+        # path to any Chromium-based browser .exe, then fallbacks so the engine always starts.
+        wanted = (self.channel or "").strip()
+        attempts: list[tuple[str, dict]] = []
+        if wanted:
+            if wanted.lower() in PLAYWRIGHT_CHANNELS:
+                attempts.append((wanted, {"channel": PLAYWRIGHT_CHANNELS[wanted.lower()]}))
+            else:
+                exe = find_browser_executable(wanted)
+                if exe:
+                    attempts.append((wanted, {"executable_path": exe}))
+                else:
+                    self._info(f"browser '{wanted}' not found on this computer - trying Chrome / Edge")
+            attempts += [("chrome", {"channel": "chrome"}), ("edge", {"channel": "msedge"})]
+        attempts.append(("built-in Chromium", {}))
+        seen = []
+        attempts = [a for a in attempts if not (a[1] in seen or seen.append(a[1]))]
+
         last_exc: Exception | None = None
-        for attempt in range(4):
-            try:
-                if self.channel:
-                    try:
-                        return self._pw.chromium.launch_persistent_context(channel=self.channel, **kwargs)
-                    except Exception as exc:
-                        if "is not found" in str(exc) or "Executable doesn't exist" in str(exc) or "distribution" in str(exc):
-                            self._info(f"Chrome channel '{self.channel}' not available, using bundled Chromium")
-                            self.channel = None
-                        else:
-                            raise
-                return self._pw.chromium.launch_persistent_context(**kwargs)
-            except Exception as exc:  # profile lock is the usual culprit
-                last_exc = exc
-                text = str(exc).lower()
-                if any(k in text for k in ("already in use", "processsingleton", "singletonlock", "lock")):
-                    self._info(f"browser profile is busy (attempt {attempt + 1}/4), retrying in 5s")
-                    time.sleep(5)
-                    continue
-                raise
-        raise HumanNeeded(
-            f"browser profile {self.profile} is in use by another window. Close other windows of this "
-            f"engine and run again. ({last_exc})")
+        for label, extra in attempts:
+            for attempt in range(4):
+                try:
+                    ctx = self._pw.chromium.launch_persistent_context(**extra, **kwargs)
+                    if label != wanted and wanted:
+                        self._info(f"using {label} (browser.channel '{wanted}' could not start)")
+                    return ctx
+                except Exception as exc:
+                    last_exc = exc
+                    text = str(exc).lower()
+                    if any(k in text for k in ("already in use", "processsingleton", "singletonlock")):
+                        self._info(f"browser profile is busy (attempt {attempt + 1}/4), retrying in 5s")
+                        time.sleep(5)
+                        continue
+                    if any(k in text for k in ("is not found", "executable doesn't exist", "distribution",
+                                               "no such file", "failed to launch")):
+                        break  # this browser is not installed / cannot start -> next one
+                    raise
+            else:
+                raise HumanNeeded(
+                    f"browser profile {self.profile} is in use by another window. Close other windows of this "
+                    f"engine and run again. ({last_exc})")
+        raise RuntimeError(f"no browser could be started ({last_exc}). Run: python -m playwright install chromium")
 
     def close(self) -> None:
         try:
@@ -188,9 +349,35 @@ class Browser:
 
     # ------------------------------------------------------------ navigation
     def goto(self, url: str, wait: str = "domcontentloaded", timeout: float = 45_000) -> None:
-        self.page.goto(url, wait_until=wait, timeout=timeout)
+        try:
+            self.page.goto(url, wait_until=wait, timeout=timeout)
+        except Exception as exc:
+            # Some browsers (Opera on its first start, redirects, service workers) abort the first
+            # navigation - wait a moment and try once more in a fresh tab.
+            if "ERR_ABORTED" not in str(exc) and "interrupted by another navigation" not in str(exc):
+                raise
+            time.sleep(2.5)
+            self._page = self.context.new_page()
+            self.page.goto(url, wait_until=wait, timeout=timeout)
+        self.decline_cookies()
         self._pause()
         self.check_blockers()
+
+    def decline_cookies(self, wait_ms: int = 1_200) -> bool:
+        """Close a cookie banner with the privacy-friendly button (decline optional cookies)."""
+        deadline = time.monotonic() + wait_ms / 1000
+        while time.monotonic() < deadline:
+            for sel in COOKIE_DECLINE:
+                if self._visible(sel):
+                    try:
+                        self._locator(sel).first.click(timeout=3_000)
+                        self._info("  cookie banner: declined optional cookies")
+                        time.sleep(0.5)
+                        return True
+                    except Exception:
+                        pass
+            time.sleep(0.3)
+        return False
 
     def wait_idle(self, timeout: float = 15_000) -> None:
         try:
@@ -358,7 +545,15 @@ class Browser:
         try:
             for frame in self.page.frames:
                 url = (frame.url or "").lower()
-                if any(h in url for h in BLOCKER_FRAME_HINTS):
+                if frame is self.page.main_frame or not any(h in url for h in BLOCKER_FRAME_HINTS):
+                    continue
+                # Many sites keep an invisible Cloudflare / reCAPTCHA frame on every page.
+                # Only a VISIBLE, real-sized challenge frame means a human is needed.
+                try:
+                    box = frame.frame_element().bounding_box()
+                except Exception:
+                    box = None
+                if box and box["width"] >= 60 and box["height"] >= 40:
                     return "CAPTCHA / verification"
             for sel in (*BLOCKER_SELECTORS, *self.extra_blockers):
                 if self._visible(sel):
@@ -419,7 +614,7 @@ class Browser:
 
     def login_session(self, url: str, logged_in_selectors: Selectors | None = None) -> bool:
         """Interactive `main.py login`: open url and let the user log in by hand."""
-        self.page.goto(url, wait_until="domcontentloaded")
+        self.goto(url)
         print("\n  A browser window is open. Log in there like you normally would.")
         print("  (Your password goes only into the website - this script never sees or stores it.)")
         sels = _as_list(logged_in_selectors) if logged_in_selectors else self.login_check

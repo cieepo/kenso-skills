@@ -45,3 +45,9 @@ working ones as fallbacks, `python main.py run --dry-run --once`, update AUTOMAT
 - Unverified channels: 15 min max length and ~15 uploads/day; thumbnails disabled.
 - Studio's language changes every text fallback and the schedule format: keep English
   (US) or adjust `schedule.date_format` / `time_format` and the text fallbacks.
+
+## Live check 2026-12-03 (real channel, Polish UI, Opera GX, no file selected)
+Verified: login, Create, "Upload videos" item (`#text-item-0`), `#select-files-button`, file input.
+- `#create-icon` is gone: Create is now a labelled header button ("Create" / "Utwórz").
+- The upload dialog is not filled in this check on purpose: selecting a file in Studio
+  immediately creates a private draft video. Verify the details page on the first real run.

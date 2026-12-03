@@ -46,3 +46,9 @@ run `python main.py run --dry-run --once`, update AUTOMATION.md with today's dat
 - Carousel aspect applies to all items; mixed video/photo carousels are allowed.
 - A post shared while the engine timed out is still a post: the engine says so in the
   error ("check the profile by hand before retrying") to avoid double posts.
+
+## Live check 2026-12-03 (real account, Polish UI, Opera GX, dry run)
+Full flow verified up to Share: New post -> Select from computer -> Next -> Next -> caption.
+- Translated labels used by the engine: "Nowy post", "Wybierz z komputera", "Dalej",
+  "Udostępnij", "Wybierz kadrowanie" (EN + PL fallbacks in `SEL`).
+- Logged-in proof that works in every language: `a[href*="/direct/inbox"]`.

@@ -25,6 +25,7 @@ browser:
   profile: state/browser-profile   # your saved login lives here - never share this folder
   channel: chrome                  # chrome = your installed Google Chrome; "" = built-in Chromium
   headless: false                  # true = invisible window (only after everything works)
+  login_mode: plain                # plain = log in in your normal browser window (works with Google) | automated
   viewport: [1400, 900]
   extra_blockers: []               # extra "needs a human" selectors for this site
 

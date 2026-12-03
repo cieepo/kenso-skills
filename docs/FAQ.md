@@ -15,6 +15,12 @@ Any plan with Claude Code works. Bigger plans just let you build more engines pe
 **Windows, Mac or Linux?**
 All three. Windows gets `.bat` files to double-click, Mac/Linux get `.sh` files.
 
+**I use Opera GX / Opera / Edge / Brave. Does it work?**
+Yes - any Chromium browser. Set `browser.channel` in the engine's `config.yaml` to `opera-gx`,
+`opera`, `edge`, `brave`, `vivaldi` or `chrome` (or a full path to the browser's .exe). The engine
+opens its own window of that browser with its own profile; log in there once. Opera users can sign
+in to their Opera account in that window to get their saved passwords.
+
 **Do I need API keys?**
 No. Engines use the normal websites in a real browser window. Keys are optional.
 

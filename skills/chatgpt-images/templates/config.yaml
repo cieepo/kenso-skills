@@ -1,6 +1,11 @@
 # ---- chatgpt-images (append to the engine's config.yaml) ----
 # Recommended for this engine:  limits.per_run: 15  limits.per_day: 40  pace.job_delay: [30, 90]
 chatgpt:
+  mode: web                      # web = chatgpt.com in the engine's browser (no key) | api = OpenAI Images API
+                                 #   (OPENAI_API_KEY in .env, paid per image). Use api if chatgpt.com keeps
+                                 #   showing "verify you are human" to the engine window.
+  api_model: gpt-image-1         # api mode: OpenAI image model (check the newest name on platform.openai.com)
+  api_quality: medium            # api mode: low | medium | high (price per image grows with quality)
   url: https://chatgpt.com/      # login page + where new chats start
   chat_url: ""                   # optional: a ChatGPT Project URL so every image lands in that project
   size: "9:16"                   # default size: 1080x1920 | 9:16 | 4:5 | 1:1 | 16:9 (row "size" overrides)

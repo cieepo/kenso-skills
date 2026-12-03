@@ -353,6 +353,17 @@ def fmt_item(i: int, it: dict, prefix: str = "") -> str:
     return line
 
 
+def _find_exe(name: str) -> str | None:
+    """Opera / Opera GX / Brave / Vivaldi / a path -> executable (same logic as kenso_kit.browser)."""
+    try:
+        here = Path(__file__).resolve()
+        sys.path.insert(0, str(here.parents[2] / "automate" / "kit"))
+        from kenso_kit.browser import find_browser_executable
+        return find_browser_executable(name)
+    except Exception:
+        return name if Path(name).exists() else None
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):   # Windows consoles (cp1250/cp437) choke on page text
         try:
@@ -362,7 +373,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("url", nargs="?", help="URL or local .html file (optional with --cdp: maps the current page)")
     ap.add_argument("--profile", help="persistent browser profile folder (default: engine state/browser-profile or ~/.kenso/sitemap-profile)")
-    ap.add_argument("--channel", default="chrome", help='"chrome" = installed Chrome (default), "" = bundled Chromium')
+    ap.add_argument("--channel", default="chrome",
+                    help='browser: chrome (default) | edge | opera-gx | opera | brave | vivaldi | path to .exe | "" = bundled Chromium')
     ap.add_argument("--headless", action="store_true", help="no window (tests / public pages only)")
     ap.add_argument("--cdp", help="connect to a running Chrome, e.g. http://localhost:9222 (see --launch-cdp)")
     ap.add_argument("--launch-cdp", action="store_true", help="start Chrome with remote debugging + its own profile, then exit")
@@ -406,16 +418,40 @@ def main() -> int:
             profile.mkdir(parents=True, exist_ok=True)
             kw = dict(user_data_dir=str(profile), headless=args.headless, viewport={"width": 1400, "height": 900},
                       accept_downloads=True)
-            try:
-                context = pw.chromium.launch_persistent_context(channel=args.channel or None, **kw)
-            except Exception as exc:
-                if args.channel and ("not found" in str(exc) or "Executable doesn't exist" in str(exc) or "distribution" in str(exc)):
-                    context = pw.chromium.launch_persistent_context(**kw)
-                else:
-                    raise
-            page = context.pages[0] if context.pages else context.new_page()
+            kw["args"] = ["--no-first-run", "--no-default-browser-check"]
+            context = None
+            ch = (args.channel or "").strip()
+            choices = []
+            if ch.lower() in ("chrome", "edge", "msedge"):
+                choices.append({"channel": "msedge" if ch.lower() in ("edge", "msedge") else "chrome"})
+            elif ch:
+                exe = _find_exe(ch)
+                if exe:
+                    choices.append({"executable_path": exe})
+                choices.append({"channel": "chrome"})
+            choices += [{"channel": "msedge"}, {}]
+            for extra in choices:
+                try:
+                    context = pw.chromium.launch_persistent_context(**extra, **kw)
+                    break
+                except Exception as exc:
+                    if not any(k in str(exc) for k in ("not found", "Executable doesn't exist", "distribution",
+                                                        "Failed to launch")):
+                        raise
+            if context is None:
+                raise SystemExit("no browser could be started - run: python -m playwright install chromium")
+            time.sleep(1.5)
+            pages = [p for p in context.pages if not p.url.startswith(("opera:", "chrome:", "edge:", "brave:"))]
+            page = pages[0] if pages else context.new_page()
         if args.url:
-            page.goto(to_url(args.url), wait_until="domcontentloaded", timeout=60_000)
+            try:
+                page.goto(to_url(args.url), wait_until="domcontentloaded", timeout=60_000)
+            except Exception as exc:  # e.g. Opera aborts the very first navigation of a new profile
+                if "ERR_ABORTED" not in str(exc):
+                    raise
+                time.sleep(2.5)
+                page = context.new_page()
+                page.goto(to_url(args.url), wait_until="domcontentloaded", timeout=60_000)
         if args.wait_for:
             print(f"waiting up to {args.wait_minutes:g} min for {args.wait_for} (log in / navigate in the window)...",
                   file=sys.stderr)

@@ -143,7 +143,10 @@ When it detects one (`kenso_kit.browser.Browser.check_blockers`):
 3. If nobody comes, mark the job `pending` again, stop the run with exit code 2.
 
 Logins happen once, by hand, in the engine's own persistent browser profile
-(`login.bat`). Sessions then persist for weeks.
+(`login.bat`). `login.bat` opens the user's NORMAL browser (not controlled by a script,
+`browser.login_mode: plain`) on that profile, because sites like Google refuse sign-in in
+script-controlled windows. The user logs in, closes the window, and the engine reuses the
+session (weeks). Engines also decline optional cookies on banners automatically.
 
 ## 9. config.yaml shape
 

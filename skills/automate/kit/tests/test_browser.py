@@ -54,3 +54,13 @@ def test_hidden_first_match_and_iframe(tmp_path):
         b.click("iframe >>> #inner")
         assert b.find("iframe >>> #inner").inner_text() == "clicked"
         b.wait_enabled("#later", timeout=5000)
+
+
+def test_hidden_challenge_frame_is_not_a_blocker(tmp_path):
+    hidden = '<html><body><p>ok</p><iframe src="https://example.com/cdn-cgi/challenge-platform/x" style="width:0;height:0;border:0"></iframe></body></html>'
+    shown = '<html><body><iframe src="https://example.com/cdn-cgi/challenge-platform/x" width="300" height="80"></iframe></body></html>'
+    with Browser(tmp_path / "p", channel=None, headless=True, logs=tmp_path / "logs") as b:
+        b.page.set_content(hidden)
+        assert b.blocker_reason() is None
+        b.page.set_content(shown)
+        assert b.blocker_reason() is not None

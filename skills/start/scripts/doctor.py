@@ -63,9 +63,23 @@ def main() -> int:
     except ImportError:
         add("venv", False, "missing", "sudo apt install python3-venv")
     chrome = find_chrome()
-    add("Google Chrome", bool(chrome), chrome or "not found",
-        fix("winget install Google.Chrome", "brew install --cask google-chrome", "install Google Chrome from google.com/chrome"),
+    others = []
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "automate" / "kit"))
+        from kenso_kit.browser import find_browser_executable
+        for name in ("opera-gx", "opera", "brave", "vivaldi"):
+            if find_browser_executable(name):
+                others.append(name)
+    except Exception:
+        pass
+    edge = WIN  # Microsoft Edge ships with Windows
+    found = (["chrome"] if chrome else []) + (["edge"] if edge else []) + others
+    add("Browser for engines", bool(found), ", ".join(found) if found else "no Chromium browser found",
+        fix("winget install Google.Chrome", "brew install --cask google-chrome", "install Google Chrome"),
         required=False)
+    if others and not chrome:
+        add("Tip", True, f"engines can use your {others[0]}: set browser.channel: {others[0]} in config.yaml "
+                         f"(or pass --set browser.channel={others[0]} to new_engine.py)", required=False)
     ff = cmd_version(["ffmpeg", "-version"])
     add("ffmpeg (video/audio)", bool(ff), ff or "not found",
         fix("winget install Gyan.FFmpeg", "brew install ffmpeg", "sudo apt install ffmpeg"), required=False)

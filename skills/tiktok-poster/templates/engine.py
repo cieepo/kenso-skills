@@ -53,8 +53,9 @@ REQUIRES: list[str] = []
 UPLOAD_URL = _boot_cfg("tiktok.upload_url", "https://www.tiktok.com/tiktokstudio/upload?from=creator_center")
 LOGIN_URL = UPLOAD_URL
 # Visible only when logged in: the upload page's "Select video" area / the avatar.
-LOGGED_IN = ['[data-e2e="select_video_button"]', 'role=button[name=/select (video|file)/i]',
-             '[data-e2e="profile-icon"]']
+# Studio sidebar / upload area exist only when logged in (labels are translated: EN + PL here)
+LOGGED_IN = ['[data-e2e="select_video_button"]', '[data-e2e="profile-icon"]',
+             'role=button[name=/^(upload|prześlij)$/i]', 'role=button[name=/select (video|file)|wybierz (film|plik)/i]']
 
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
@@ -66,23 +67,32 @@ SEL = {
     "file_input":   ['input[type="file"][accept*="video"]', 'input[type="file"][accept*="image"]', 'input[type="file"]'],
     "select_btn":   ['[data-e2e="select_video_button"]', 'role=button[name=/select (video|file)/i]',
                      'button:has-text("Select")'],
-    "upload_done":  ['[data-e2e="upload_status_container"]:has-text("Uploaded")', 'text=/^\\s*Uploaded\\b/i',
-                     'text=/upload(ed)? (complete|successful)/i'],
-    "upload_error": ['[data-e2e="upload_status_container"]:has-text("failed")', 'text=/upload failed|couldn.t upload/i'],
+    # Studio is translated (PL "Przesłano", DE "Hochgeladen"...): one fallback per language
+    "upload_done":  ['[data-e2e="upload_status_container"]:has-text("Uploaded")',
+                     '[data-e2e="upload_status_container"]:has-text("Przesłano")',
+                     '[data-e2e="upload_status_container"]:has-text("Hochgeladen")',
+                     r'text=/^\s*(Uploaded|Przesłano|Hochgeladen|Subido|Caricato)\b/i'],
+    "upload_error": ['[data-e2e="upload_status_container"]:has-text("failed")',
+                     '[data-e2e="upload_status_container"]:has-text("Nie udało")',
+                     'text=/upload failed|couldn.t upload|nie udało się przesłać/i'],
     "caption":      ['[data-e2e="caption_container"] [contenteditable="true"]',
                      'div.public-DraftEditor-content[contenteditable="true"]',
                      'div[contenteditable="true"][role="combobox"]'],
     "suggest_list": ['[data-e2e="hashtag-suggestion-list"]', 'div[class*="mention-list" i]:visible', '[role="listbox"]:visible'],
     "suggest_item": ['[data-e2e="suggestion-item"]', '[role="option"]:visible', 'div[class*="mention-item" i]'],
-    "popup_ok":     ['[role="dialog"] >> role=button[name=/^(got it|not now|ok|dismiss)$/i]',
-                     '[role="dialog"] button:has-text("Got it")'],
-    "show_more":    ['[data-e2e="advanced_settings_container"] >> text=/show more/i',
-                     'role=button[name=/^show more$/i]', 'text=/^\\s*Show more\\s*$/i'],
+    # info / "turn on content checks?" popups: close WITHOUT changing the user's settings
+    "popup_ok":     ['[role="dialog"] >> role=button[name=/^(got it|not now|ok|dismiss|cancel|rozumiem|nie teraz|zamknij|anuluj)$/i]',
+                     '[role="dialog"] button:has-text("Got it")', '[role="dialog"] button:has-text("Rozumiem")',
+                     '[role="dialog"] button:has-text("Anuluj")',
+                     # feature tooltips ("New editing features", not a dialog)
+                     'button:has-text("Got it")', 'button:has-text("Rozumiem")'],
+    "show_more":    ['[data-e2e="advanced_settings_container"] >> text=/show more|pokaż więcej/i',
+                     'role=button[name=/^(show more|pokaż więcej)$/i]', '[data-e2e="advanced_settings_container"]'],
     "visibility":   ['[data-e2e="video_visibility_container"] [role="combobox"]',
                      'role=combobox[name=/who can (watch|view)/i]', '[data-e2e="video_visibility_container"] button'],
     "ai_switch":    ['[data-e2e="aigc_container"] [role="switch"]', 'role=switch[name=/ai.generated/i]',
                      'label:has-text("AI-generated") input[type="checkbox"]'],
-    "ai_confirm":   ['[role="dialog"] >> role=button[name=/^turn on$/i]', '[role="dialog"] button:has-text("Turn on")'],
+    "ai_confirm":   ['[role="dialog"] >> role=button[name=/^(turn on|włącz)$/i]', '[role="dialog"] button:has-text("Turn on")'],
     "cover_edit":   ['[data-e2e="edit_cover_button"]', 'role=button[name=/edit cover/i]', 'text=/^\\s*Edit cover\\s*$/i'],
     "cover_tab":    ['role=tab[name=/upload cover/i]', '[role="dialog"] >> text=/^upload cover$/i'],
     "cover_input":  ['[role="dialog"] input[type="file"][accept*="image"]', '[role="dialog"] input[type="file"]'],
@@ -104,8 +114,8 @@ SEL = {
     "product_add":  ['[role="dialog"] >> role=button[name=/^add$/i]', '[role="dialog"] button:has-text("Add")'],
     "product_chip": ['[data-e2e="anchor_container"] >> text=/product|shop/i', '[data-e2e="product-anchor"]',
                      'text=/1 product|product added/i'],
-    "sched_radio":  ['role=radio[name=/^schedule$/i]', 'label:has-text("Schedule") input[type="radio"]',
-                     '[data-e2e="schedule_video"]'],
+    "sched_radio":  ['[data-e2e="schedule_container"] input[type="radio"][value="schedule"]',
+                     'input[type="radio"][value="schedule"]', 'role=radio[name=/^(schedule|zaplanuj)$/i]'],
     "sched_date":   ['[data-e2e="schedule_date"] input', 'input[placeholder*="date" i]', 'div[class*="date-picker" i] input'],
     "sched_time":   ['[data-e2e="schedule_time"] input', 'input[placeholder*="time" i]', 'div[class*="time-picker" i] input'],
     "calendar":     ['[data-e2e="calendar"]', 'div[class*="calendar" i]:visible', '[role="grid"]'],
@@ -118,20 +128,24 @@ SEL = {
     "cal_day":      ['[data-e2e="calendar"] [data-e2e="day"]', 'div[class*="calendar" i] span[class*="day" i]', '[role="gridcell"]'],
     "time_col":     ['[data-e2e="time-picker"] [data-e2e="time-column"]', 'div[class*="time-picker" i] [class*="list" i]',
                      '[role="listbox"]'],
-    "post":         ['[data-e2e="post_video_button"]', 'role=button[name=/^(post|schedule)$/i]',
+    "post":         ['[data-e2e="post_video_button"]', 'role=button[name=/^(post|schedule|opublikuj|zaplanuj)$/i]',
                      'button:has-text("Post")'],
-    "post_now":     ['[role="dialog"] >> role=button[name=/^post now$/i]', '[role="dialog"] button:has-text("Post now")'],
-    "draft":        ['[data-e2e="save_draft_button"]', 'role=button[name=/^(save )?draft$/i]', 'button:has-text("Draft")'],
+    "post_now":     ['[role="dialog"] >> role=button[name=/^(post now|opublikuj teraz)$/i]',
+                     '[role="dialog"] button:has-text("Post now")'],
+    "draft":        ['[data-e2e="save_draft_button"]', 'role=button[name=/^(save )?draft|zapisz wersję roboczą$/i]',
+                     'button:has-text("Draft")'],
     "success":      ['text=/your (video|post) (has been|is being) (uploaded|posted|published)/i',
                      'text=/manage your posts|video published|post scheduled|scheduled successfully/i',
+                     'text=/(film|post|wideo) (został|zostanie) (opublikowan|przesłan|zaplanowan)|zarządzaj postami/i',
                      '[data-e2e="upload-success"]'],
-    "draft_saved":  ['text=/saved (to|in) drafts|draft saved/i', '[data-e2e="draft-saved"]'],
-    "post_error":   ['text=/couldn.t (post|upload)|failed to (post|publish)|something went wrong/i'],
+    "draft_saved":  ['text=/saved (to|in) drafts|draft saved|zapisano (w )?wersj|wersja robocza zapisana/i',
+                     '[data-e2e="draft-saved"]'],
+    "post_error":   ['text=/couldn.t (post|upload)|failed to (post|publish)|something went wrong|coś poszło nie tak|nie udało się opublikować/i'],
     "post_links":   ['a[href*="/video/"]', 'a[href*="/photo/"]'],
     # post-publish check (check_posts.py)
     "live_video":   ['[data-e2e="browse-video"]', 'video', '[data-e2e="detail-photo"]'],
     "unavailable":  ['text=/video (is )?currently unavailable|this (video|post) (isn.t|is not) available|couldn.t find this/i'],
-    "live_product": ['[data-e2e="product-anchor"]', 'a[href*="/view/product/"]', 'a[href*="shop"]:has-text(/shop|product/i)'],
+    "live_product": ['[data-e2e="product-anchor"]', 'a[href*="/view/product/"]', 'a[href*="shop"]'],
 }
 
 
@@ -157,9 +171,10 @@ def _first_count(b, sels):
     return None, None
 
 
-def _dismiss_popups(b) -> None:
+def _dismiss_popups(b, wait_ms: int = 1_500) -> None:
+    b.decline_cookies(wait_ms=500)
     for _ in range(3):
-        if not b.exists(SEL["popup_ok"], timeout=600):
+        if not b.exists(SEL["popup_ok"], timeout=wait_ms):
             return
         try:
             b.click(SEL["popup_ok"], timeout=2_000)
@@ -309,6 +324,15 @@ def wait_upload(b, ctx, kind: str) -> None:
             raise RuntimeError("TikTok says the upload failed")
         if b.exists(SEL["upload_done"], timeout=700):
             return
+        # language-independent: status card shows no "%" progress any more and Post is clickable
+        try:
+            card = b.page.locator('[data-e2e="upload_status_container"]').first
+            post = b.page.locator('[data-e2e="post_video_button"]').first
+            if card.count() and post.count() and "%" not in card.inner_text(timeout=500) \
+                    and post.is_enabled() and post.get_attribute("aria-disabled") != "true":
+                return
+        except Exception:
+            pass
         if kind == "photo" and b.exists(SEL["caption"], timeout=300):
             try:
                 _wait_enabled(b, SEL["post"], 2)
@@ -330,12 +354,18 @@ def set_cover(b, ctx, cover: Path) -> None:
 
 
 def set_visibility(b, ctx, value: str) -> None:
-    labels = {"everyone": "Everyone", "friends": "Friends", "only_me": "Only you", "private": "Only you"}
-    label = labels.get(str(value).lower().replace(" ", "_"))
-    if not label:
+    # The option order is the same in every UI language: Everyone / Friends / Only you.
+    order = {"everyone": 0, "friends": 1, "only_me": 2, "private": 2}
+    idx = order.get(str(value).lower().replace(" ", "_"))
+    if idx is None:
         raise ValueError(f"unknown visibility {value!r} (use everyone, friends or only_me)")
     b.click(SEL["visibility"])
-    b.click([f'role=option[name="{label}"]', f'[role="option"]:has-text("{label}")', f'text="{label}"'])
+    b.wait_for(['[role="option"]', '[role="listbox"] [role="option"]'], timeout=8_000)
+    options = b.page.locator('[role="option"]:visible')
+    if options.count() < 3:
+        raise RuntimeError(f"visibility list shows {options.count()} options, expected 3 - check selectors")
+    options.nth(idx).click()
+    b.pause()
 
 
 def add_product(b, ctx, job) -> str:
@@ -565,7 +595,7 @@ def process(job, ctx) -> dict | None:
     _dismiss_popups(b)
     b.upload(files, input_selectors=SEL["file_input"], click_selectors=SEL["select_btn"], timeout=30_000)
     wait_upload(b, ctx, kind)
-    _dismiss_popups(b)
+    _dismiss_popups(b, wait_ms=3_000)   # e.g. "Turn on automatic content checks?" -> Cancel
     typed = type_caption(b, ctx, caption)
 
     if cover is not None and kind == "video":

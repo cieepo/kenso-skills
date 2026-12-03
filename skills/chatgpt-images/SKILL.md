@@ -12,6 +12,15 @@ same chat if needed, cover-fit to the exact size, save as
 `output/<id>_<lang>_<NN>_<WxH>.png`. It uses the user's ChatGPT plan, not an API key,
 and zero Claude usage per image.
 
+## Two modes - pick one in step 1
+
+| `chatgpt.mode` | How | Cost | Watch out |
+|---|---|---|---|
+| `web` (default) | chatgpt.com in the engine's own browser window, the user's ChatGPT plan | 0 extra | Live check 2026-12-03: chatgpt.com sits behind Cloudflare, and Cloudflare can keep asking a script-controlled window "verify you are human" in a loop. The engine never bypasses it - it pings the user and waits. If the check keeps looping on the user's PC, switch to `api`. |
+| `api` | Official OpenAI Images API (`OPENAI_API_KEY` in `.env`, `chatgpt.api_model`) | paid per image (see OpenAI pricing) | No browser, no login, never blocked; same queue, file names, QA and fixes (edits endpoint). |
+
+Scaffold for api mode: add `--set chatgpt.mode=api` and drop `--browser`.
+
 ## Workflow
 
 ### 1. Understand

@@ -45,7 +45,8 @@ REQUIRES: list[str] = []
 
 BASE_URL = str(_boot_cfg("instagram.base_url", "https://www.instagram.com")).rstrip("/")
 LOGIN_URL = BASE_URL + str(_boot_cfg("instagram.home_path", "/"))
-LOGGED_IN = ['svg[aria-label="New post"]', 'svg[aria-label="Home"]', 'a[href*="/direct/inbox"]']
+LOGGED_IN = ['a[href*="/direct/inbox"]', 'svg[aria-label="New post"]', 'svg[aria-label="Nowy post"]',
+             'svg[aria-label="Home"]', 'svg[aria-label="Strona główna"]']
 
 VIDEO_EXT = {".mp4", ".mov", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
@@ -55,37 +56,45 @@ MAX_ITEMS = 20
 # List items use :visible because kenso_kit's find() only tests the FIRST match of a selector.
 DLG = '[role="dialog"]'
 SEL = {
-    "create":       ['svg[aria-label="New post"]', 'role=link[name=/^(new post|create)$/i]', 'text=/^\\s*Create\\s*$/'],
+    # Instagram is translated. EN first, PL second (verified live); add your UI language the same way.
+    "create":       ['svg[aria-label="New post"]', 'svg[aria-label="Nowy post"]',
+                     'role=link[name=/^(new post|create|nowy post|utwórz)$/i]'],
     "create_post":  ['role=link[name=/^post$/i]', 'svg[aria-label="Post"]', 'role=menuitem[name=/^post$/i]'],
     "file_input":   [f'{DLG} input[type="file"]', 'input[type="file"][accept*="image"]', 'input[type="file"]'],
-    "select_btn":   [f'{DLG} >> role=button[name=/select from (computer|device)/i]', 'button:has-text("Select from computer")'],
+    "select_btn":   [f'{DLG} >> role=button[name=/select from (computer|device)|wybierz z (komputera|urządzenia)/i]',
+                     'button:has-text("Select from computer")', 'button:has-text("Wybierz z komputera")'],
     "ok_popup":     [f'{DLG} >> role=button[name=/^ok$/i]', f'{DLG} button:has-text("OK")'],
-    "crop_btn":     ['svg[aria-label="Select crop"]', 'role=button[name=/select crop/i]', '[aria-label*="crop" i]'],
-    "next":         [f'{DLG} >> role=button[name=/^next$/i]', f'{DLG} div[role="button"]:has-text("Next")',
-                     f'{DLG} button:has-text("Next")'],
-    "caption":      [f'{DLG} div[aria-label="Write a caption..."][contenteditable="true"]',
-                     f'{DLG} div[contenteditable="true"][role="textbox"]', f'{DLG} textarea[aria-label*="caption" i]'],
+    "crop_btn":     ['svg[aria-label="Select crop"]', 'svg[aria-label="Wybierz kadrowanie"]',
+                     'role=button[name=/select crop|wybierz kadrowanie/i]'],
+    "next":         [f'{DLG} >> role=button[name=/^(next|dalej)$/i]', f'{DLG} div[role="button"]:has-text("Next")',
+                     f'{DLG} div[role="button"]:has-text("Dalej")'],
+    "caption":      [f'{DLG} div[contenteditable="true"][role="textbox"]',
+                     f'{DLG} div[aria-label="Write a caption..."][contenteditable="true"]',
+                     f'{DLG} div[aria-label*="podpis" i][contenteditable="true"]', f'{DLG} textarea'],
     "suggest_list": [f'{DLG} [role="listbox"]', f'{DLG} div[class*="suggest" i]'],
     "discard_cancel": ['[role="dialog"]:has-text("Discard post?") >> role=button[name=/^cancel$/i]',
-                       '[role="dialog"]:has-text("Discard") button:has-text("Cancel")'],
+                       '[role="dialog"]:has-text("Odrzucić") >> role=button[name=/^anuluj$/i]'],
     "location":     [f'{DLG} input[name="creation-location-input"]', f'{DLG} input[placeholder*="location" i]',
-                     f'{DLG} input[aria-label*="location" i]'],
+                     f'{DLG} input[placeholder*="lokalizacj" i]'],
     "location_item": [f'{DLG} [role="option"]:visible', f'{DLG} [role="listbox"] [role="button"]:visible',
                       f'{DLG} ul li [role="button"]:visible'],
-    "collab_open":  [f'{DLG} >> role=button[name=/add collaborators/i]', f'{DLG} >> text=/^\\s*Add collaborators\\s*$/i'],
-    "collab_search": [f'{DLG} input[placeholder*="search" i]', f'{DLG} input[name*="collab" i]', f'{DLG} input[type="text"]'],
+    "collab_open":  [f'{DLG} >> role=button[name=/add collaborators|dodaj współpracowników/i]',
+                     rf'{DLG} >> text=/^\s*(Add collaborators|Dodaj współpracowników)\s*$/i'],
+    "collab_search": [f'{DLG} input[placeholder*="search" i]', f'{DLG} input[placeholder*="szukaj" i]',
+                      f'{DLG} input[type="text"]'],
     "collab_item":  [f'{DLG} [role="option"]:visible', f'{DLG} [role="listbox"] [role="button"]:visible',
                      f'{DLG} [role="button"]:has(img):visible'],
-    "collab_done":  [f'{DLG} >> role=button[name=/^done$/i]', f'{DLG} div[role="button"]:has-text("Done")'],
-    "share":        [f'{DLG} >> role=button[name=/^share$/i]', f'{DLG} div[role="button"]:has-text("Share")',
-                     f'{DLG} button:has-text("Share")'],
-    "success":      ['text=/your (post|reel) has been shared/i', 'text=/^\\s*(post|reel) shared\\s*$/i',
-                     'img[alt*="checkmark" i]'],
-    "share_error":  ['text=/(post|reel) couldn.t be shared|something went wrong|try again/i'],
-    "close":        ['svg[aria-label="Close"]', 'role=button[name=/^close$/i]'],
+    "collab_done":  [f'{DLG} >> role=button[name=/^(done|gotowe)$/i]', f'{DLG} div[role="button"]:has-text("Done")',
+                     f'{DLG} div[role="button"]:has-text("Gotowe")'],
+    "share":        [f'{DLG} >> role=button[name=/^(share|udostępnij)$/i]', f'{DLG} div[role="button"]:has-text("Share")',
+                     f'{DLG} div[role="button"]:has-text("Udostępnij")'],
+    "success":      ['text=/your (post|reel) has been shared|(post|rolka) (został|została) udostępnion/i',
+                     r'text=/^\s*(post|reel|rolka) (shared|udostępnion\w*)\s*$/i', 'img[alt*="checkmark" i]'],
+    "share_error":  ['text=/(post|reel) couldn.t be shared|something went wrong|try again|coś poszło nie tak|spróbuj ponownie/i'],
+    "close":        ['svg[aria-label="Close"]', 'svg[aria-label="Zamknij"]', 'role=button[name=/^(close|zamknij)$/i]'],
     "post_links":   ['main a[href*="/p/"]', 'main a[href*="/reel/"]', 'a[href*="/p/"]'],
     "live":         ['article video', 'article img', 'main video'],
-    "unavailable":  ["text=/sorry, this page isn.t available|post isn.t available|page not found/i"],
+    "unavailable":  ["text=/sorry, this page isn.t available|post isn.t available|page not found|ta strona jest niedostępna/i"],
 }
 
 
