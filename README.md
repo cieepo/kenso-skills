@@ -249,7 +249,7 @@ and Chrome, Windows 11) with nothing published - the engines stop right before t
 | `chatgpt-images` | **Live** in the ChatGPT desktop app: prompt -> image -> saved 1080x1920 file in ~50 s. Website mode tested logged-out + on a mock; API mode on a mock server. |
 | `tiktok-poster` | **Live** up to the Post button: upload, caption, visibility, popups, cookie banner. |
 | `instagram-poster` | **Live** up to Share: create flow, Reel, caption. |
-| `youtube-poster` | **Live**: login, Create, upload dialog, details form. Publishing step tested on a mock. |
+| `youtube-poster` | **Live** up to the Save button: upload, title, description, "made for kids", all steps, checks complete, private visibility. |
 | `trend-scout`, `data-harvester` | **Live** on public sites (Google Trends, Amazon best sellers, test sites). |
 | `slide-maker`, `video-factory`, `caption-writer` | **Live** end to end (real slides, voiced videos with subtitles, captions) - see the showcase above. |
 | `automate` kit | 22 automated tests incl. a real browser; double-click `setup.bat` / `run.bat` / `status.bat` verified. |

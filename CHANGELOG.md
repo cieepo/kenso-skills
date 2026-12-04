@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 - 2026-12
+
+- youtube-poster verified live up to Save (Polish "checks complete" text detected); README test table updated.
+
 ## 1.0.4 - 2026-12
 
 - README: honest "what has been tested" table and a ChatGPT desktop app FAQ.
