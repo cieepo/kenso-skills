@@ -239,6 +239,27 @@ More: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)
 
 ---
 
+## ✅ What has been tested (and how)
+
+Honest status, so you know what to expect. "Live" = run on real accounts (Polish UI, Opera GX
+and Chrome, Windows 11) with nothing published - the engines stop right before the final click.
+
+| Skill | Status |
+|---|---|
+| `chatgpt-images` | **Live** in the ChatGPT desktop app: prompt -> image -> saved 1080x1920 file in ~50 s. Website mode tested logged-out + on a mock; API mode on a mock server. |
+| `tiktok-poster` | **Live** up to the Post button: upload, caption, visibility, popups, cookie banner. |
+| `instagram-poster` | **Live** up to Share: create flow, Reel, caption. |
+| `youtube-poster` | **Live**: login, Create, upload dialog, details form. Publishing step tested on a mock. |
+| `trend-scout`, `data-harvester` | **Live** on public sites (Google Trends, Amazon best sellers, test sites). |
+| `slide-maker`, `video-factory`, `caption-writer` | **Live** end to end (real slides, voiced videos with subtitles, captions) - see the showcase above. |
+| `automate` kit | 22 automated tests incl. a real browser; double-click `setup.bat` / `run.bat` / `status.bat` verified. |
+| others (`browser-bot`, `desktop-bot`, `ai-in-scripts`, `hq`, `autopilot`, `fix-bot`, `find-automations`) | Scripts tested on local pages / apps (Notepad, Calculator) and sample engines. |
+
+Websites change. When something moves, the engine stops safely with a screenshot and
+`/kenso:fix-bot` repairs it.
+
+---
+
 ## 🛡️ Safe by design
 
 - **You log in by hand**, once. Engines never see, type or store passwords.
@@ -259,6 +280,8 @@ Read [docs/SAFETY.md](docs/SAFETY.md) before automating social accounts.
 <details><summary><b>Do I need API keys or a developer account?</b></summary><br/>No. Engines use the normal websites in their own Chrome window, like you do. Keys are optional.</details>
 
 <details><summary><b>Windows, Mac or Linux?</b></summary><br/>All three. Windows gets <code>.bat</code> files, Mac/Linux <code>.sh</code> files.</details>
+
+<details><summary><b>Does it work with the ChatGPT desktop app?</b></summary><br/>Yes - on Windows that is the default for image generation. The engine drives the app you are already logged into (free, your normal ChatGPT plan, no API key), types the prompt, waits for the image and saves it. Don't use the mouse while it works, or schedule it for when the PC is idle.</details>
 
 <details><summary><b>I use Opera GX / Opera / Edge / Brave, not Chrome. Does it work?</b></summary><br/>Yes. Engines run in any Chromium browser: Chrome, Edge, Opera, Opera GX, Brave, Vivaldi. Tell Claude which one you use (or set <code>browser.channel: opera-gx</code> in <code>config.yaml</code>). The engine opens its own window of that browser with its own profile, so you log in there once. Opera users: sign in to your Opera account in that window and your saved passwords sync over.</details>
 

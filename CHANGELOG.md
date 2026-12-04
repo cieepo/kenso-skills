@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4 - 2026-12
+
+- README: honest "what has been tested" table and a ChatGPT desktop app FAQ.
+
 ## 1.0.3 - 2026-12
 
 - chatgpt-images: new default `chatgpt.mode: app` - drives the ChatGPT desktop app on Windows
