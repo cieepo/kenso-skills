@@ -38,12 +38,14 @@ def _cfg_value(path: str, default):
         return default
 
 
-# mode "web" = the ChatGPT website in the engine's browser (no key, your ChatGPT plan).
-# mode "api" = the official OpenAI Images API (OPENAI_API_KEY in .env, paid per image, never blocked).
-MODE = str(_cfg_value("chatgpt.mode", "web")).lower()
-NEEDS_BROWSER = MODE != "api"
+# mode "app" = the ChatGPT DESKTOP app on Windows (free, your ChatGPT plan, no website check).
+# mode "web" = the ChatGPT website in the engine's browser (free; chatgpt.com may show a
+#              "verify you are human" loop to script-controlled windows).
+# mode "api" = the official OpenAI Images API (OPENAI_API_KEY in .env, paid per image).
+MODE = str(_cfg_value("chatgpt.mode", "app")).lower()
+NEEDS_BROWSER = MODE == "web"
 NEEDS_FFMPEG = False
-REQUIRES = ["PIL"] + (["playwright"] if NEEDS_BROWSER else [])
+REQUIRES = ["PIL"] + (["playwright"] if NEEDS_BROWSER else []) + (["pywinauto", "pyperclip"] if MODE == "app" else [])
 
 LOGIN_URL = _cfg_value("chatgpt.url", "https://chatgpt.com/") if NEEDS_BROWSER else None
 # Proof of being logged in (guests also see a prompt box, so use account UI). Verify on first run.
@@ -429,6 +431,8 @@ def process(job, ctx) -> dict | None:
 
     if MODE == "api":
         return process_api(job, ctx, c, wh, outs, work, refs, fix, fix_key, fix_pending, variants)
+    if MODE == "app":
+        return process_app(job, ctx, c, wh, outs, work, refs, fix, fix_key, fix_pending, variants)
 
     if fix_pending and job.result.get("chat_url"):
         ctx.browser.goto(job.result["chat_url"])     # same chat = same picture, narrow change
@@ -507,3 +511,66 @@ def process_api(job, ctx, c, wh, outs, work, refs, fix, fix_key, fix_pending, va
         files.append(str(out))
         ctx.log.info(f"  saved {out.name}")
     return {"files": files, "mode": "api", **({"fix_done": fix_key} if fix else {})}
+
+
+# ------------------------------------------------------------------ desktop app mode
+_APP = {}
+
+
+def _app(ctx):
+    if "app" not in _APP:
+        from chatgpt_app import ChatGPTApp
+        app = ChatGPTApp(labels=_c(ctx).get("app_labels") or None, log=ctx.log)
+        app.connect()
+        if not app.logged_in():
+            raise HumanNeeded("open the ChatGPT app and log in, then run again")
+        _APP["app"] = app
+    return _APP["app"]
+
+
+def process_app(job, ctx, c, wh, outs, work, refs, fix, fix_key, fix_pending, variants) -> dict | None:
+    prompt = build_prompt(job, ctx, wh)
+    if ctx.dry_run:
+        ctx.log.info(f"  dry run (app): would ask the ChatGPT app for {variants} image(s): {prompt[:120]}")
+        return None
+    app = _app(ctx)
+    timeout = float(c.get("generation_timeout_s", 420))
+    files = []
+    app.new_chat()                      # one chat per job: no style bleed between jobs
+    for n, out in enumerate(outs, 1):
+        if out.exists() and not (fix_pending and n == int(job.get("fix_part", variants))):
+            files.append(str(out))
+            continue
+        raw = work / f"raw_{n:02d}.png"
+        text = prompt if n == 1 else c.get("variant_prompt", "One more version of this image with a different "
+                                                             "composition. Same style, same product, same format.")
+        if fix_pending and n == int(job.get("fix_part", variants)):
+            text = f"{prompt} {fix.rstrip('.')}."
+        before = app.send(text, refs=refs if n == 1 else None)
+        img = app.wait_image(before, timeout=timeout)
+        if img is None:
+            tail = app.page_text()
+            if LIMIT_RE.search(tail):
+                hit_limit(ctx, tail)
+            if REFUSAL_RE.search(tail):
+                raise GiveUp(f"ChatGPT refused this prompt: {tail[-200:]} - rewrite the prompt")
+            raise RuntimeError(f"ChatGPT answered without an image: {tail[-200:]}")
+        app.save_image(img, raw)
+        for attempt in range(int(c.get("max_fixes", 2))):     # narrow fixes in the same chat
+            probs = image_problems(raw, wh, c)
+            fix_text = fix_text_for(probs, wh) if probs else None
+            if not probs or not fix_text:
+                break
+            ctx.log.info(f"  QA: {'; '.join(probs)} -> asking for a narrow fix")
+            before = app.send(FIX_TEMPLATE.format(fix=fix_text, fmt=ASPECT_WORDS[orientation(wh)]))
+            img = app.wait_image(before, timeout=timeout)
+            if img is None:
+                break
+            app.save_image(img, raw)
+        media.fit_cover(raw, out, *wh)
+        probs = media.check_image(out, size=wh, not_blank=True)
+        if probs:
+            raise ValueError("; ".join(probs))
+        files.append(str(out))
+        ctx.log.info(f"  saved {out.name}")
+    return {"files": files, "mode": "app", **({"fix_done": fix_key} if fix else {})}

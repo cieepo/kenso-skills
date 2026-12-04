@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.3 - 2026-12
+
+- chatgpt-images: new default `chatgpt.mode: app` - drives the ChatGPT desktop app on Windows
+  through UI Automation (`chatgpt_app.py`). Free, uses the normal ChatGPT plan, no website
+  "verify you are human" check. Verified live: prompt -> image -> 1080x1920 file in ~50 s.
+  Save dialogs are filled by their fixed control ids and never overwrite other files.
+- youtube-poster: Polish "checks complete" text, upload progress written to the log.
+
 ## 1.0.2 - 2026-12
 
 Live-tested on real TikTok, Instagram, YouTube and ChatGPT accounts (Polish UI, Opera GX).

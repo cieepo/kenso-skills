@@ -91,7 +91,7 @@ SEL = {
     "uploading":    ['text=/(uploading|przesyłanie) \\d+\\s*%/i', 'ytcp-video-upload-progress:has-text("Uploading")',
                      'ytcp-video-upload-progress:has-text("Przesyłanie")'],
     "upload_done":  ['text=/upload complete|checks complete|processing (will begin|up to)|SD processed|HD processed/i',
-                     'text=/przesyłanie zakończone|sprawdzanie zakończone|przetwarzanie (rozpocznie|potrwa)|przetworzono (SD|HD)/i'],
+                     'text=/przesyłanie zakończone|(sprawdzanie|weryfikacja)( została)? zakończona|nie znaleziono problemów|przetwarzanie (rozpocznie|potrwa)|przetworzono (SD|HD)/i'],
     "video_link":   ['a.ytcp-video-info[href*="youtu"]', '.video-url-fadeable a', 'a[href*="youtu.be/"]'],
     "done":         ['#done-button', 'ytcp-button#done-button',
                      'role=button[name=/^(save|publish|schedule|zapisz|opublikuj|zaplanuj)$/i]'],
@@ -214,7 +214,15 @@ def set_schedule(b, ctx, when: dt.datetime) -> None:
 
 def wait_upload(b, ctx) -> None:
     deadline = time.monotonic() + float(_c(ctx, "youtube.upload_timeout_minutes", 30)) * 60
+    next_log = 0.0
     while time.monotonic() < deadline:
+        if time.monotonic() >= next_log:   # progress line in the log (helps fix-bot after UI changes)
+            try:
+                status = b.page.locator("ytcp-video-upload-progress").first.inner_text(timeout=1_000)
+                ctx.log.info(f"  upload status: {' '.join(status.split())[:120]}")
+            except Exception:
+                pass
+            next_log = time.monotonic() + 20
         if b.exists(SEL["limit"], timeout=300):
             raise HumanNeeded("YouTube daily upload limit reached - the engine continues tomorrow")
         if b.exists(SEL["error"], timeout=300):

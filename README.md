@@ -144,7 +144,7 @@ Type `/kenso:<name>` - or just describe what you want; Claude picks the right sk
 
 | Skill | What it does for you |
 |---|---|
-| **`chatgpt-images`** | Generates images in **ChatGPT** from a list of prompts - through the normal website (no API key) or, if ChatGPT's "are you human" check gets in the way, through the official OpenAI API. Reference photos, auto-download, size checks and automatic "fix this" re-prompts. |
+| **`chatgpt-images`** | Generates images in **ChatGPT** from a list of prompts - through the **ChatGPT desktop app** (free, your normal ChatGPT plan, no API key) or the website. Reference photos, exact sizes, auto-save, quality checks and automatic "fix this" re-prompts. |
 | **`ai-video-bot`** | The same for AI video websites (Sora, Veo, Kling, Runway, ...): queue of prompts -> finished clips in a folder. |
 | **`caption-writer`** | Hundreds of titles, captions, hashtags and descriptions for TikTok / Instagram / YouTube in one go, in any language. |
 | **`slide-maker`** | Carousels and slides with **pixel-perfect text** (prices, hooks, CTAs) placed by code in the platform's safe zones - no more "move the text up" loops. |
